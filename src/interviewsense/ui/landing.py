@@ -1,4 +1,6 @@
+import base64
 import html
+from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 import cv2
@@ -11,7 +13,6 @@ from datetime import datetime
 
 from src.interviewsense.auth import get_current_user, logout_user_session
 from src.interviewsense.services.progress_dashboard import (
-    _format_display_date,
     calculate_overall_statistics,
     get_completed_user_sessions,
 )
@@ -56,25 +57,28 @@ from src.interviewsense.core.app_helpers import (
 
 _BRAND_LOGO_SVG = """<svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="15" cy="17" r="11" stroke="#f43f5e" stroke-width="2.6"/><circle cx="15" cy="17" r="6.8" stroke="#f8fafc" stroke-width="2.2"/><circle cx="15" cy="17" r="2.8" fill="#38bdf8"/><path d="M16 16L26 6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><path d="M22.5 5.5L26 6L26.5 9.5" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
 
-_PH_START_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.22)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>"""
-_PH_DASH_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#818cf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#60a5fa"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#22d3ee"/></svg>"""
-_PH_MOTIV_ICON = """<svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="8" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><circle cx="11" cy="13" r="4.5" stroke="#7dd3fc" stroke-width="1.8"/><circle cx="11" cy="13" r="1.5" fill="#bae6fd"/><path d="M12 12l8-8M17 4h3v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+_PH_START_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,0.22)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/></svg>"""
+_PH_DASH_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#818cf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#a78bfa"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#c4b5fd"/></svg>"""
+_PH_SEC_GLANCE_ICON = """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0;"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#0ea5e9"/><rect x="10.1" y="8.5" width="3.8" height="12" rx="1" fill="#38bdf8"/><rect x="16.7" y="4" width="3.8" height="16.5" rx="1" fill="#22d3ee"/></svg>"""
+_PH_MOTIV_ICON = """<svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="8" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><circle cx="11" cy="13" r="4.5" stroke="#7dd3fc" stroke-width="1.8"/><circle cx="11" cy="13" r="1.5" fill="#bae6fd"/><path d="M12 12l8-8M17 4h3v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
 _PH_STAT_ICONS = (
-    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11l3 3 7-7" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>""",
-    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.6 0-7 1.3-7 3.8V19h9v-2c0-1.1.4-2.1 1-2.9-.7-.1-1.9-.1-3-.1Zm8 0c-.3 0-.6 0-1 .1 1.1.8 1.9 1.9 1.9 3.3V19H23v-2.2c0-2.5-4.4-3.8-7-3.8Z" fill="#38bdf8"/></svg>""",
-    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5.5l-3 13" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
-    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round" fill="rgba(34,211,238,0.18)"/></svg>""",
+    """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,0.14)"/><path d="M9 4V2.5h6V4M9 12l2 2 4-4" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.6 0-7 1.3-7 3.8V19h9v-2c0-1.1.4-2.1 1-2.9-.7-.1-1.9-.1-3-.1Zm8 0c-.3 0-.6 0-1 .1 1.1.8 1.9 1.9 1.9 3.3V19H23v-2.2c0-2.5-4.4-3.8-7-3.8Z" fill="#38bdf8"/></svg>""",
+    """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5.5l-3 13" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="#facc15" stroke-width="2" stroke-linejoin="round" fill="rgba(250,204,21,0.2)"/></svg>""",
 )
 
 
-def _format_summary_snippet(summary: str | None, max_len: int = 115) -> str:
-    """Extract a clean single-line preview from feedback_summary without mutating stored text."""
-    if not summary:
-        return "Completed interview saved to your history."
-    compact = " ".join(str(summary).replace("|", " · ").split())
-    if len(compact) > max_len:
-        compact = compact[: max_len - 1].rstrip() + "…"
-    return html.escape(compact)
+@st.cache_data
+def _load_home_asset_url(filename: str) -> str | None:
+    """Load a static image under assets/ as a base64 data URL (never caches DB data)."""
+    path = Path(__file__).resolve().parents[3] / "assets" / filename
+    if not path.exists():
+        return None
+    try:
+        return f"data:image/png;base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
+    except OSError:
+        return None
 
 
 def _render_unified_navbar() -> None:
@@ -89,9 +93,13 @@ def _render_unified_navbar() -> None:
     raw_nav_css = """
 div[data-testid="stElementContainer"]:has(#unified-navbar-css),
 div[data-testid="stElementContainer"]:has(#top-anchor),
-div[data-testid="stElementContainer"]:has(#landing-page-marker) {
+div[data-testid="stElementContainer"]:has(#landing-page-marker),
+div[data-testid="stElementContainer"]:has(iframe[title="streamlit.components.v1.html"]),
+div[data-testid="stElementContainer"]:has(iframe[title="st.iframe"]),
+div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     display: none !important;
     height: 0 !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
 }
@@ -104,9 +112,9 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     left: 0 !important;
     right: 0 !important;
     width: 100vw !important;
-    height: 66px !important;
+    height: 60px !important;
     z-index: 1000000 !important;
-    background: rgba(3, 10, 28, 0.78) !important;
+    background: rgba(3, 10, 28, 0.84) !important;
     backdrop-filter: blur(18px) !important;
     -webkit-backdrop-filter: blur(18px) !important;
     border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
@@ -114,15 +122,16 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 0 clamp(1rem, 3vw, 2.6rem) !important;
+    padding: 0 clamp(1rem, 3vw, 2.2rem) !important;
+    margin: 0 !important;
     box-sizing: border-box !important;
 }
 .st-key-top_header_bar > div[data-testid="stVerticalBlock"],
 .st-key-top_header_bar div[data-testid="stHorizontalBlock"],
 .st-key-top_header_bar div[data-testid="stColumns"] {
     width: 100% !important;
-    max-width: 1280px !important;
-    height: 66px !important;
+    max-width: 1200px !important;
+    height: 60px !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
@@ -136,14 +145,33 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     margin: 0 auto !important;
 }
 .st-key-top_header_bar [data-testid="stColumn"],
-.st-key-top_header_bar div[data-testid="column"],
-.st-key-top_header_bar [data-testid="stElementContainer"] {
+.st-key-top_header_bar div[data-testid="column"] {
+    flex: 0 0 auto !important;
     display: flex !important;
     align-items: center !important;
+    align-self: center !important;
+    justify-content: center !important;
     padding: 0 !important;
     margin: 0 !important;
     min-width: 0 !important;
     width: auto !important;
+    height: 60px !important;
+    background: transparent !important;
+    border: none !important;
+}
+.st-key-top_header_bar [data-testid="stElementContainer"],
+.st-key-top_header_bar [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"],
+.st-key-top_header_bar .stMarkdown,
+.st-key-top_header_bar [data-testid="stMarkdownContainer"] {
+    display: flex !important;
+    align-items: center !important;
+    align-self: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    line-height: 1 !important;
     background: transparent !important;
     border: none !important;
 }
@@ -157,6 +185,7 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     letter-spacing: -0.015em;
     color: #f8fafc;
     line-height: 1;
+    margin: 0;
 }
 .nav-brand-ai {
     color: #22d3ee;
@@ -167,11 +196,12 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 0.75rem !important;
+    gap: 0.85rem !important;
     padding: 0 !important;
-    margin: 0 0 0 auto !important;
+    margin: 0 !important;
     background: transparent !important;
     width: auto !important;
+    height: 60px !important;
 }
 .st-key-nav_user_group > div[data-testid="stHorizontalBlock"],
 .st-key-nav_user_group > div[data-testid="stVerticalBlock"] {
@@ -180,8 +210,9 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 0.75rem !important;
+    gap: 0.85rem !important;
     width: auto !important;
+    height: 60px !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -196,10 +227,12 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     font-size: 0.88rem;
     font-weight: 600;
     white-space: nowrap;
-    max-width: 210px;
-    padding-right: 0.75rem;
+    max-width: 220px;
+    padding: 0 0.85rem 0 0;
+    margin: 0;
+    height: 36px;
     border-right: 1px solid rgba(56, 189, 248, 0.24);
-    line-height: 1.2;
+    line-height: 1;
 }
 .nav-user-icon {
     width: 28px;
@@ -222,33 +255,40 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {
 .st-key-auth_logout_button {
     display: flex !important;
     align-items: center !important;
+    align-self: center !important;
     margin: 0 !important;
     padding: 0 !important;
+    line-height: 1 !important;
 }
 .st-key-auth_logout_button .stButton,
 .st-key-nav_user_group .stButton {
     display: flex !important;
     align-items: center !important;
+    align-self: center !important;
     margin: 0 !important;
     padding: 0 !important;
     width: auto !important;
+    line-height: 1 !important;
 }
 .st-key-auth_logout_button button {
-    background: rgba(15, 23, 42, 0.68) !important;
-    border: 1px solid rgba(56, 189, 248, 0.38) !important;
+    background: rgba(15, 23, 42, 0.72) !important;
+    border: 1px solid rgba(56, 189, 248, 0.48) !important;
     border-radius: 999px !important;
-    color: #e2e8f0 !important;
-    font-size: 0.82rem !important;
+    color: #f1f5f9 !important;
+    font-size: 0.84rem !important;
     font-weight: 600 !important;
     letter-spacing: 0.015em !important;
-    padding: 0 1rem !important;
-    min-height: 34px !important;
-    height: 34px !important;
+    padding: 0 1.05rem !important;
+    min-height: 36px !important;
+    height: 36px !important;
     margin: 0 !important;
     width: auto !important;
     white-space: nowrap !important;
-    box-shadow: none !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.14) !important;
     transition: all 0.22s ease !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 .st-key-auth_logout_button button:hover {
     background: rgba(14, 116, 144, 0.28) !important;
@@ -303,9 +343,15 @@ def render_landing_page():
     if st.session_state.current_tab == "Home":
         # Preserve the EXACT existing background video (#bg-video) behind all glassmorphism cards
         raw_home_css = """
-div[data-testid="stElementContainer"]:has(#home-bg-injector) {
+div[data-testid="stElementContainer"]:has(#home-bg-injector),
+div[data-testid="stElementContainer"]:has(#top-anchor),
+div[data-testid="stElementContainer"]:has(#landing-page-marker),
+div[data-testid="stElementContainer"]:has(iframe[title="streamlit.components.v1.html"]),
+div[data-testid="stElementContainer"]:has(iframe[title="st.iframe"]),
+div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     display: none !important;
     height: 0 !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
 }
@@ -313,26 +359,44 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
     background: linear-gradient(180deg, rgba(2, 8, 24, 0.56) 0%, rgba(2, 8, 24, 0.64) 55%, rgba(2, 6, 20, 0.78) 100%) !important;
 }
 .block-container,
-[data-testid="stMainBlockContainer"] {
+[data-testid="stMainBlockContainer"],
+body:has(#landing-page-marker) .main .block-container,
+.main:has(#landing-page-marker) .block-container,
+body:has(#home-bg-injector) .main .block-container,
+.main:has(#home-bg-injector) .block-container {
     max-width: 1240px !important;
     width: 100% !important;
-    padding: 86px clamp(1.1rem, 3vw, 2.2rem) 2.5rem clamp(1.1rem, 3vw, 2.2rem) !important;
+    padding: 24px clamp(1.1rem, 3vw, 2.2rem) 1.2rem clamp(1.1rem, 3vw, 2.2rem) !important;
     margin: 0 auto !important;
     background: transparent !important;
     animation: none !important;
     box-sizing: border-box !important;
 }
+.st-key-page_view_landing > div[data-testid="stVerticalBlock"],
+[data-testid="stMainBlockContainer"] > div[data-testid="stVerticalBlock"] {
+    gap: 0.55rem !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+.st-key-ph_welcome_row {
+    margin-top: 0 !important;
+    margin-bottom: 0.55rem !important;
+}
+.st-key-ph_welcome_row [data-testid="stMarkdownContainer"],
+.st-key-ph_welcome_row .stMarkdown {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+.st-key-ph_actions_row {
+    margin-bottom: 0.65rem !important;
+}
 .st-key-ph_actions_row div[data-testid="stHorizontalBlock"],
-.st-key-ph_welcome_row div[data-testid="stHorizontalBlock"],
-.st-key-ph_recent_head div[data-testid="stHorizontalBlock"] {
+.st-key-ph_welcome_row div[data-testid="stHorizontalBlock"] {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
-}
-.st-key-ph_welcome_row {
-    margin-bottom: 1.45rem !important;
 }
 .ph-pill {
     display: inline-flex;
@@ -341,22 +405,23 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
     padding: 0.34rem 0.92rem;
     border-radius: 999px;
     background: rgba(16, 26, 62, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.42);
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.14);
-    color: #bae6fd;
+    border: 1px solid rgba(129, 140, 248, 0.5);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.16);
+    color: #e0e7ff;
     font-size: 0.8rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.72rem;
 }
 .ph-welcome-title {
-    font-size: clamp(2.15rem, 4.1vw, 3.2rem) !important;
+    font-size: clamp(2.15rem, 4.1vw, 3.15rem) !important;
     font-weight: 800 !important;
     line-height: 1.12 !important;
     letter-spacing: -0.025em !important;
     color: #ffffff !important;
     text-align: left !important;
-    margin: 0 0 0.6rem 0 !important;
+    margin: 0 0 0.5rem 0 !important;
+    padding: 0 !important;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45) !important;
 }
 .ph-welcome-title > span[id] {
@@ -369,19 +434,49 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
     text-shadow: 0 0 24px rgba(34, 211, 238, 0.48) !important;
 }
 .ph-welcome-sub {
-    font-size: 1.04rem !important;
-    line-height: 1.62 !important;
+    font-size: 1.03rem !important;
+    line-height: 1.56 !important;
     color: #dce7f5 !important;
     text-align: left !important;
-    max-width: 580px !important;
+    max-width: 540px !important;
     margin: 0 !important;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55) !important;
 }
+.ph-hero-art {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+    padding: 0.15rem 0.25rem 0 0;
+}
+.ph-hero-art::before {
+    content: "";
+    position: absolute;
+    right: 6%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 240px;
+    height: 170px;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, rgba(37, 99, 235, 0.1) 48%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+}
+.ph-hero-art img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 285px;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 8px 26px rgba(34, 211, 238, 0.28));
+    user-select: none;
+    pointer-events: none;
+}
 .st-key-ph_actions_row {
-    margin-bottom: 1.8rem !important;
+    margin-bottom: 0.85rem !important;
 }
 .st-key-ph_actions_row > div[data-testid="stHorizontalBlock"] {
-    gap: 1.3rem !important;
+    gap: 1.25rem !important;
     align-items: stretch !important;
 }
 .st-key-ph_actions_row [data-testid="stColumn"] {
@@ -390,394 +485,341 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
 }
 .st-key-ph_card_start,
 .st-key-ph_card_dash {
-    height: 100% !important;
-    min-height: 238px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    height: 226px !important;
+    min-height: 226px !important;
+    max-height: 226px !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    gap: 1rem !important;
-    padding: 1.65rem 1.75rem 1.55rem 1.75rem !important;
+    gap: 0.75rem !important;
+    padding: 1.38rem 1.55rem 1.35rem 1.55rem !important;
     border-radius: 18px !important;
     backdrop-filter: blur(18px) !important;
     -webkit-backdrop-filter: blur(18px) !important;
+    box-sizing: border-box !important;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
 }
+.st-key-ph_card_start > div[data-testid="stVerticalBlock"],
+.st-key-ph_card_dash > div[data-testid="stVerticalBlock"] {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 0.85rem !important;
+}
 .st-key-ph_card_start {
-    background: linear-gradient(150deg, rgba(10, 32, 74, 0.82) 0%, rgba(4, 16, 40, 0.86) 100%) !important;
-    border: 1px solid rgba(34, 211, 238, 0.44) !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(6, 182, 212, 0.14), inset 0 1px 0 rgba(186, 230, 253, 0.18) !important;
+    background: linear-gradient(150deg, rgba(10, 32, 74, 0.82) 0%, rgba(4, 16, 40, 0.88) 100%) !important;
+    border: 1px solid rgba(34, 211, 238, 0.5) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(6, 182, 212, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.2) !important;
 }
 .st-key-ph_card_start:hover {
     transform: translateY(-4px) !important;
-    border-color: rgba(34, 211, 238, 0.88) !important;
-    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(6, 182, 212, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.26) !important;
+    border-color: rgba(34, 211, 238, 0.92) !important;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(6, 182, 212, 0.3), inset 0 1px 0 rgba(186, 230, 253, 0.28) !important;
 }
 .st-key-ph_card_dash {
-    background: linear-gradient(150deg, rgba(22, 22, 68, 0.82) 0%, rgba(6, 14, 38, 0.86) 100%) !important;
-    border: 1px solid rgba(129, 140, 248, 0.46) !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(196, 181, 253, 0.16) !important;
+    background: linear-gradient(150deg, rgba(24, 22, 72, 0.82) 0%, rgba(8, 14, 40, 0.88) 100%) !important;
+    border: 1px solid rgba(139, 92, 246, 0.52) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(124, 58, 237, 0.16), inset 0 1px 0 rgba(196, 181, 253, 0.18) !important;
 }
 .st-key-ph_card_dash:hover {
     transform: translateY(-4px) !important;
-    border-color: rgba(167, 139, 250, 0.9) !important;
-    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(139, 92, 246, 0.28), inset 0 1px 0 rgba(221, 214, 254, 0.24) !important;
+    border-color: rgba(167, 139, 250, 0.94) !important;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(139, 92, 246, 0.3), inset 0 1px 0 rgba(221, 214, 254, 0.26) !important;
+}
+.ph-card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    position: relative;
+    z-index: 1;
+}
+.ph-action-body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.9rem;
+    position: relative;
+    z-index: 1;
+}
+.ph-action-text {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 .ph-action-head {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-    margin-bottom: 0.7rem;
+    gap: 0.78rem;
+    margin: 0;
 }
 .ph-action-icon {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     background: rgba(56, 189, 248, 0.14);
     border: 1px solid rgba(56, 189, 248, 0.42);
-    filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.32));
 }
 .ph-action-icon-purple {
-    background: rgba(139, 92, 246, 0.16);
-    border-color: rgba(167, 139, 250, 0.46);
-    filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.36));
+    background: rgba(139, 92, 246, 0.18);
+    border-color: rgba(167, 139, 250, 0.48);
+    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.34));
 }
 .ph-action-title {
-    color: #ffffff;
-    font-size: 1.32rem;
-    font-weight: 800;
-    line-height: 1.22;
-    margin: 0;
-    text-align: left;
+    color: #ffffff !important;
+    font-size: 1.24rem !important;
+    font-weight: 800 !important;
+    line-height: 1.22 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+}
+.ph-action-title > span[id] {
+    color: #ffffff !important;
+    text-align: left !important;
 }
 .ph-action-desc {
     color: #cbd5e1 !important;
-    font-size: 0.94rem !important;
-    line-height: 1.58 !important;
+    font-size: 0.9rem !important;
+    line-height: 1.48 !important;
     margin: 0 !important;
+    max-width: 345px !important;
     text-align: left !important;
+}
+.ph-action-art {
+    width: 118px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    margin: -0.25rem -0.15rem -2.6rem 0;
+}
+.ph-action-art img {
+    width: 100%;
+    max-width: 118px;
+    max-height: 98px;
+    object-fit: contain;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 6px 18px rgba(34, 211, 238, 0.25));
+    user-select: none;
+    pointer-events: none;
 }
 .st-key-ph_card_start .stButton,
 .st-key-ph_card_dash .stButton {
     margin: 0 !important;
-    width: 100% !important;
+    width: auto !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    position: relative !important;
+    z-index: 2 !important;
 }
-.st-key-ph_card_start button,
-.st-key-ph_empty_cta button {
-    background: linear-gradient(110deg, #2563EB 0%, #06B6D4 100%) !important;
-    border: none !important;
+.st-key-ph_card_start button {
+    background: linear-gradient(110deg, #0ea5e9 0%, #06b6d4 100%) !important;
+    border: 1px solid rgba(103, 232, 249, 0.38) !important;
     border-radius: 12px !important;
     color: #ffffff !important;
     font-weight: 700 !important;
-    font-size: 0.96rem !important;
-    letter-spacing: 0.02em !important;
+    font-size: 0.94rem !important;
+    letter-spacing: 0.015em !important;
     text-transform: none !important;
-    min-height: 48px !important;
-    height: 48px !important;
-    width: 100% !important;
-    max-width: none !important;
-    box-shadow: 0 8px 24px rgba(6, 182, 212, 0.36) !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    width: auto !important;
+    min-width: 196px !important;
+    padding: 0 1.65rem !important;
+    box-shadow: 0 8px 24px rgba(6, 182, 212, 0.4) !important;
     transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
 }
-.st-key-ph_card_start button:hover,
-.st-key-ph_empty_cta button:hover {
+.st-key-ph_card_start button:hover {
     filter: brightness(1.08) !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 12px 30px rgba(6, 182, 212, 0.52) !important;
+    box-shadow: 0 12px 30px rgba(6, 182, 212, 0.56) !important;
 }
 .st-key-ph_card_dash button {
-    background: linear-gradient(110deg, rgba(79, 70, 229, 0.9) 0%, rgba(14, 165, 233, 0.92) 100%) !important;
-    border: 1px solid rgba(196, 181, 253, 0.32) !important;
+    background: linear-gradient(110deg, #7c3aed 0%, #6366f1 100%) !important;
+    border: 1px solid rgba(196, 181, 253, 0.36) !important;
     border-radius: 12px !important;
     color: #ffffff !important;
     font-weight: 700 !important;
-    font-size: 0.96rem !important;
-    letter-spacing: 0.02em !important;
+    font-size: 0.94rem !important;
+    letter-spacing: 0.015em !important;
     text-transform: none !important;
-    min-height: 48px !important;
-    height: 48px !important;
-    width: 100% !important;
-    max-width: none !important;
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.34) !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    width: auto !important;
+    min-width: 204px !important;
+    padding: 0 1.65rem !important;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.38) !important;
     transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
 }
 .st-key-ph_card_dash button:hover {
     filter: brightness(1.08) !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 12px 30px rgba(139, 92, 246, 0.5) !important;
+    box-shadow: 0 12px 30px rgba(139, 92, 246, 0.54) !important;
 }
 .ph-sec-heading {
-    font-size: 1.32rem !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.55rem !important;
+    font-size: 1.28rem !important;
     font-weight: 800 !important;
     color: #ffffff !important;
     text-align: left !important;
-    margin: 0 0 0.85rem 0 !important;
+    margin: 0.1rem 0 0.65rem 0 !important;
     letter-spacing: -0.01em !important;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45) !important;
 }
 .ph-sec-heading > span[id] {
     color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
 }
 .ph-sec-heading > span[id] > span {
     color: #22d3ee !important;
+    margin-left: -0.2rem !important;
 }
 .ph-stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.05rem;
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.35rem;
 }
 .ph-stat-card {
-    background: linear-gradient(155deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%);
+    background: linear-gradient(155deg, rgba(8, 22, 54, 0.84) 0%, rgba(4, 14, 34, 0.88) 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(56, 189, 248, 0.32);
+    border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 16px;
-    padding: 1.2rem 1.3rem;
+    padding: 1.15rem 1.35rem;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
     transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
 }
 .ph-stat-card:hover {
     transform: translateY(-3px);
-    border-color: rgba(34, 211, 238, 0.78);
+    border-color: rgba(34, 211, 238, 0.82);
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.22);
 }
-.ph-stat-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.6rem;
-}
-.ph-stat-label {
-    color: #cbd5e1;
-    font-size: 0.84rem;
-    font-weight: 600;
-}
 .ph-stat-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.28);
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.26);
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+.ph-stat-icon-gold {
+    background: rgba(250, 204, 21, 0.1);
+    border-color: rgba(250, 204, 21, 0.28);
+}
+.ph-stat-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
 }
 .ph-stat-value {
     color: #ffffff;
-    font-size: 1.85rem;
+    font-size: 1.78rem;
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.02em;
 }
+.ph-stat-label {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
 .ph-stat-note {
     color: #94a3b8;
-    font-size: 0.82rem;
-    margin: 0.25rem 0 1.45rem 0;
+    font-size: 0.78rem;
+    margin: 0.2rem 0 0.85rem 0;
     text-align: left;
-}
-.st-key-ph_recent_head {
-    margin-top: 0.65rem !important;
-    margin-bottom: 0.75rem !important;
-}
-.st-key-ph_view_all_wrap {
-    display: flex !important;
-    justify-content: flex-end !important;
-    align-items: center !important;
-    width: 100% !important;
-}
-.st-key-ph_view_all_wrap [data-testid="stElementContainer"],
-.st-key-ph_view_all_wrap .stButton {
-    width: auto !important;
-    margin: 0 0 0 auto !important;
-    display: flex !important;
-    justify-content: flex-end !important;
-}
-.st-key-ph_view_all_wrap button {
-    background: rgba(8, 22, 54, 0.74) !important;
-    border: 1px solid rgba(56, 189, 248, 0.42) !important;
-    border-radius: 999px !important;
-    color: #e0f2fe !important;
-    font-size: 0.86rem !important;
-    font-weight: 600 !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 0 1.2rem !important;
-    margin: 0 0 0 auto !important;
-    width: auto !important;
-    white-space: nowrap !important;
-    transition: all 0.22s ease !important;
-}
-.st-key-ph_view_all_wrap button:hover {
-    background: rgba(14, 116, 144, 0.3) !important;
-    border-color: #22d3ee !important;
-    color: #ffffff !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.25) !important;
-}
-.ph-recent-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.05rem;
-    margin-bottom: 1.65rem;
-}
-.ph-recent-card {
-    background: linear-gradient(155deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(56, 189, 248, 0.32);
-    border-radius: 16px;
-    padding: 1.25rem 1.35rem;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
-    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-.ph-recent-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(34, 211, 238, 0.78);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.22);
-}
-.ph-rec-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-.ph-type-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-.ph-type-hr {
-    background: rgba(14, 165, 233, 0.2);
-    border: 1px solid rgba(56, 189, 248, 0.5);
-    color: #7dd3fc;
-}
-.ph-type-tech {
-    background: rgba(99, 102, 241, 0.22);
-    border: 1px solid rgba(129, 140, 248, 0.5);
-    color: #c4b5fd;
-}
-.ph-rec-score {
-    color: #22d3ee;
-    font-size: 1rem;
-    font-weight: 800;
-}
-.ph-rec-date {
-    color: #94a3b8;
-    font-size: 0.8rem;
-}
-.ph-rec-summary {
-    color: #dce7f5;
-    font-size: 0.85rem;
-    line-height: 1.48;
-    margin: 0;
-}
-.st-key-ph_empty_box {
-    background: linear-gradient(150deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-    border: 1px dashed rgba(56, 189, 248, 0.44) !important;
-    border-radius: 16px !important;
-    padding: 1.9rem 1.8rem !important;
-    margin-bottom: 1.65rem !important;
-    text-align: center !important;
-    align-items: center !important;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36) !important;
-}
-.ph-empty-title {
-    color: #ffffff !important;
-    font-size: 1.24rem !important;
-    font-weight: 800 !important;
-    text-align: center !important;
-    width: 100% !important;
-    margin: 0 0 0.35rem 0 !important;
-}
-.ph-empty-sub {
-    color: #cbd5e1 !important;
-    font-size: 0.94rem !important;
-    margin: 0 auto 1rem auto !important;
-    max-width: 520px !important;
-    text-align: center !important;
-}
-.st-key-ph_empty_cta {
-    width: 100% !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-}
-.st-key-ph_empty_cta .stButton {
-    display: flex !important;
-    justify-content: center !important;
-    margin: 0 auto !important;
-    width: 100% !important;
-}
-.st-key-ph_empty_cta button {
-    width: auto !important;
-    min-width: 220px !important;
-    padding: 0 2rem !important;
-    margin: 0 auto !important;
 }
 .ph-motiv-banner {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1.15rem;
-    padding: 1.55rem 2rem;
+    gap: 1.6rem;
+    padding: 1.35rem 2.2rem;
     border-radius: 20px;
-    background: linear-gradient(120deg, rgba(10, 30, 72, 0.84) 0%, rgba(6, 18, 46, 0.84) 55%, rgba(14, 48, 92, 0.78) 100%);
+    background: linear-gradient(115deg, rgba(20, 28, 76, 0.82) 0%, rgba(7, 22, 54, 0.88) 48%, rgba(12, 42, 88, 0.82) 100%);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(56, 189, 248, 0.44);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 28px rgba(6, 182, 212, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.46);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 28px rgba(6, 182, 212, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.2);
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    margin-bottom: 0.5rem;
+    margin: 0.15rem 0 0.4rem 0;
 }
 .ph-motiv-banner:hover {
     transform: translateY(-2px);
-    border-color: rgba(34, 211, 238, 0.82);
-    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 34px rgba(6, 182, 212, 0.26);
+    border-color: rgba(34, 211, 238, 0.86);
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 34px rgba(6, 182, 212, 0.28);
 }
-.ph-motiv-icon {
+.ph-motiv-media {
     flex-shrink: 0;
-    filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.42));
+}
+.ph-motiv-media img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    display: block;
+}
+.ph-motiv-divider {
+    width: 1px;
+    height: 54px;
+    background: linear-gradient(180deg, transparent 0%, rgba(56, 189, 248, 0.55) 50%, transparent 100%);
+    flex-shrink: 0;
+}
+.ph-motiv-copy {
+    text-align: center;
 }
 .ph-motiv-title {
     color: #ffffff;
-    font-size: clamp(1.22rem, 2.1vw, 1.55rem);
+    font-size: clamp(1.28rem, 2.2vw, 1.65rem);
     font-weight: 800;
     margin: 0 0 0.22rem 0;
-    text-align: left;
+    text-align: center;
 }
 .ph-motiv-sub {
     color: #cbd5e1 !important;
     font-size: 0.94rem !important;
     margin: 0 !important;
-    text-align: left !important;
+    text-align: center !important;
 }
 @media (max-width: 980px) {
     .ph-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ph-recent-grid { grid-template-columns: 1fr; }
+    .ph-hero-art { justify-content: center; margin-top: 0.5rem; }
+    .ph-action-art { display: none; }
 }
 @media (max-width: 680px) {
     .ph-stats-grid { grid-template-columns: 1fr; }
-    .ph-motiv-banner { flex-direction: column; text-align: center; }
-    .ph-motiv-title, .ph-motiv-sub { text-align: center !important; }
-    .st-key-ph_view_all_wrap, .st-key-ph_view_all_wrap .stButton { justify-content: flex-start !important; }
+    .ph-motiv-banner { flex-direction: column; text-align: center; gap: 0.85rem; }
+    .ph-motiv-divider { display: none; }
+    .st-key-ph_card_start button, .st-key-ph_card_dash button { width: 100% !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .st-key-ph_card_start, .st-key-ph_card_dash, .ph-stat-card, .ph-recent-card, .ph-motiv-banner, .st-key-ph_card_start button, .st-key-ph_card_dash button {
+    .st-key-ph_card_start, .st-key-ph_card_dash, .ph-stat-card, .ph-motiv-banner, .st-key-ph_card_start button, .st-key-ph_card_dash button {
         transition: none !important;
         transform: none !important;
     }
@@ -792,41 +834,67 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
         safe_user_name = html.escape(str(raw_user_name).strip() or "User")
         completed_sessions = get_completed_user_sessions()
         stats = calculate_overall_statistics(completed_sessions)
-        recent_sessions = list(reversed(completed_sessions))[:3]
 
-        # 1. PERSONALIZED WELCOME SECTION (balanced 2-column letting background video breathe on right)
+        robot_url = _load_home_asset_url("dash_robot.png")
+        hr_art_url = _load_home_asset_url("feat_hr.png")
+        dash_art_url = _load_home_asset_url("about_growth_chart.png")
+        target_art_url = _load_home_asset_url("about_target.png")
+
+        # 1. PERSONALIZED WELCOME SECTION
         with st.container(key="ph_welcome_row"):
-            col_welcome, _ = st.columns([1.45, 0.85], vertical_alignment="center")
+            col_welcome, col_art = st.columns([1.45, 0.85], vertical_alignment="center")
             with col_welcome:
                 st.markdown(
-                    f"""<div class="ph-pill"><span>✨ Personal Interview Workspace</span></div>
+                    f"""<div class="ph-pill"><span>✨ Your Interview Workspace</span></div>
 <h1 class="ph-welcome-title">Welcome back, <span>{safe_user_name}!</span></h1>
 <p class="ph-welcome-sub">Your next great interview starts here. Practise, analyse your performance, and keep improving.</p>""",
                     unsafe_allow_html=True,
                 )
+            with col_art:
+                if robot_url:
+                    st.markdown(
+                        f'<div class="ph-hero-art"><img src="{robot_url}" alt="InterviewSense AI assistant" /></div>',
+                        unsafe_allow_html=True,
+                    )
 
         # 2. MAIN ACTION CARDS
+        hr_art_html = f'<div class="ph-action-art"><img src="{hr_art_url}" alt="" aria-hidden="true" /></div>' if hr_art_url else ""
+        dash_art_html = f'<div class="ph-action-art"><img src="{dash_art_url}" alt="" aria-hidden="true" /></div>' if dash_art_url else ""
         with st.container(key="ph_actions_row"):
-            col_start, col_dash = st.columns(2, gap="large", vertical_alignment="center")
+            col_start, col_dash = st.columns(2, gap="large", vertical_alignment="top")
             with col_start:
                 with st.container(key="ph_card_start"):
                     st.markdown(
-                        f"""<div class="ph-action-head"><div class="ph-action-icon">{_PH_START_ICON}</div><h2 class="ph-action-title">Start Interview</h2></div>
-<p class="ph-action-desc">Practise HR and Technical interviews in an interactive environment and improve your interview skills with detailed feedback.</p>""",
+                        f"""<div class="ph-card-main">
+<div class="ph-action-head"><div class="ph-action-icon">{_PH_START_ICON}</div><h2 class="ph-action-title">Start Interview</h2></div>
+<div class="ph-action-body">
+<div class="ph-action-text">
+<p class="ph-action-desc">Practise HR and Technical interviews in an interactive environment and improve your interview skills with detailed feedback.</p>
+</div>
+{hr_art_html}
+</div>
+</div>""",
                         unsafe_allow_html=True,
                     )
-                    if st.button("Start Practising →", key="btn_hero_start_interview", type="primary", width="stretch"):
+                    if st.button("Start Practising →", key="btn_hero_start_interview", type="primary"):
                         st.session_state.current_page = 'mode_selection'
                         scroll_to_top()
                         st.rerun()
             with col_dash:
                 with st.container(key="ph_card_dash"):
                     st.markdown(
-                        f"""<div class="ph-action-head"><div class="ph-action-icon ph-action-icon-purple">{_PH_DASH_ICON}</div><h2 class="ph-action-title">Personal Progress Dashboard</h2></div>
-<p class="ph-action-desc">Explore your interview history, track score trends, compare previous attempts, and discover areas for improvement.</p>""",
+                        f"""<div class="ph-card-main">
+<div class="ph-action-head"><div class="ph-action-icon ph-action-icon-purple">{_PH_DASH_ICON}</div><h2 class="ph-action-title">Personal Progress Dashboard</h2></div>
+<div class="ph-action-body">
+<div class="ph-action-text">
+<p class="ph-action-desc">Explore your interview history, track score trends, compare previous attempts, and discover areas for improvement.</p>
+</div>
+{dash_art_html}
+</div>
+</div>""",
                         unsafe_allow_html=True,
                     )
-                    if st.button("View My Progress →", key="btn_open_progress_dashboard", type="secondary", width="stretch"):
+                    if st.button("View My Progress →", key="btn_open_progress_dashboard", type="secondary"):
                         st.session_state.current_page = 'progress_dashboard'
                         scroll_to_top()
                         st.rerun()
@@ -836,14 +904,14 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
         avg_display = f"{avg_val:.1f}/100" if avg_val is not None else "N/A"
         stats_cards_html = "".join(
             f'<div class="ph-stat-card">'
-            f'<div class="ph-stat-top"><span class="ph-stat-label">{label}</span><span class="ph-stat-icon">{icon}</span></div>'
-            f'<div class="ph-stat-value">{value}</div>'
+            f'<span class="ph-stat-icon {extra_cls}">{icon}</span>'
+            f'<div class="ph-stat-meta"><div class="ph-stat-value">{value}</div><span class="ph-stat-label">{label}</span></div>'
             f'</div>'
-            for label, value, icon in (
-                ("Completed Interviews", stats["total_completed"], _PH_STAT_ICONS[0]),
-                ("HR Interviews", stats["hr_count"], _PH_STAT_ICONS[1]),
-                ("Technical Interviews", stats["technical_count"], _PH_STAT_ICONS[2]),
-                ("Average Score", avg_display, _PH_STAT_ICONS[3]),
+            for label, value, icon, extra_cls in (
+                ("Completed Interviews", stats["total_completed"], _PH_STAT_ICONS[0], ""),
+                ("HR Interviews", stats["hr_count"], _PH_STAT_ICONS[1], ""),
+                ("Technical Interviews", stats["technical_count"], _PH_STAT_ICONS[2], ""),
+                ("Average Score", avg_display, _PH_STAT_ICONS[3], "ph-stat-icon-gold"),
             )
         )
         stat_note = (
@@ -852,63 +920,23 @@ div[data-testid="stElementContainer"]:has(#home-bg-injector) {
             else f"Based on {stats['scored_count']} scored completed interview(s). NULL scores and incomplete sessions are excluded."
         )
         st.markdown(
-            f"""<h2 class="ph-sec-heading">Your Performance <span>at a Glance</span></h2>
+            f"""<h2 class="ph-sec-heading">{_PH_SEC_GLANCE_ICON}Your Performance <span>at a Glance</span></h2>
 <div class="ph-stats-grid">{stats_cards_html}</div>
 <div class="ph-stat-note">{stat_note}</div>""",
             unsafe_allow_html=True,
         )
 
-        # 4. RECENT INTERVIEW ACTIVITY (3 newest completed records)
-        with st.container(key="ph_recent_head"):
-            col_rh, col_ra = st.columns([3.2, 1.3], vertical_alignment="center")
-            with col_rh:
-                st.markdown('<h2 class="ph-sec-heading" style="margin:0 !important;">Recent Interview <span>Activity</span></h2>', unsafe_allow_html=True)
-            with col_ra:
-                with st.container(key="ph_view_all_wrap"):
-                    if st.button("View All History →", key="btn_view_all_history", type="secondary"):
-                        st.session_state.current_page = 'progress_dashboard'
-                        scroll_to_top()
-                        st.rerun()
-
-        if recent_sessions:
-            rec_cards = []
-            for s in recent_sessions:
-                itype = str(s.get("interview_type") or "Interview")
-                badge_cls = "ph-type-hr" if itype == "HR" else "ph-type-tech"
-                date_str = html.escape(_format_display_date(s.get("interview_date")))
-                raw_score = s.get("total_score")
-                score_str = (
-                    f"{float(raw_score):.1f}/100"
-                    if raw_score is not None and not isinstance(raw_score, bool) and isinstance(raw_score, (int, float))
-                    else "N/A"
-                )
-                summary_str = _format_summary_snippet(s.get("feedback_summary"))
-                rec_cards.append(
-                    f'<div class="ph-recent-card">'
-                    f'<div class="ph-rec-top"><span class="ph-type-badge {badge_cls}">{html.escape(itype)}</span><span class="ph-rec-score">{score_str}</span></div>'
-                    f'<div class="ph-rec-date">{date_str}</div>'
-                    f'<p class="ph-rec-summary">{summary_str}</p>'
-                    f'</div>'
-                )
-            st.markdown(f'<div class="ph-recent-grid">{"".join(rec_cards)}</div>', unsafe_allow_html=True)
-        else:
-            with st.container(key="ph_empty_box"):
-                st.markdown(
-                    """<div class="ph-empty-title">No interviews yet</div>
-<p class="ph-empty-sub">Your first interview is waiting for you. Start practising and your recent activity will appear here.</p>""",
-                    unsafe_allow_html=True,
-                )
-                with st.container(key="ph_empty_cta"):
-                    if st.button("Start Interview →", key="btn_empty_start_interview", type="primary"):
-                        st.session_state.current_page = 'mode_selection'
-                        scroll_to_top()
-                        st.rerun()
-
-        # 5. MOTIVATIONAL BANNER
+        # 4. MOTIVATIONAL BANNER
+        motiv_media_html = (
+            f'<img src="{target_art_url}" alt="" aria-hidden="true" />'
+            if target_art_url
+            else _PH_MOTIV_ICON
+        )
         st.markdown(
             f"""<div class="ph-motiv-banner">
-<div class="ph-motiv-icon">{_PH_MOTIV_ICON}</div>
-<div>
+<div class="ph-motiv-media">{motiv_media_html}</div>
+<div class="ph-motiv-divider" aria-hidden="true"></div>
+<div class="ph-motiv-copy">
 <div class="ph-motiv-title">Every Interview Makes You Better.</div>
 <p class="ph-motiv-sub">Practise consistently. Learn from feedback. Grow with every attempt.</p>
 </div>

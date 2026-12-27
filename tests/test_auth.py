@@ -369,7 +369,7 @@ class TestStreamlitAuthIntegration(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         self.assertEqual(at.session_state["current_page"], "landing")
         self.assertTrue(at.session_state["auth_authenticated"])
-        self.assertIn("Start Interview", [btn.label for btn in at.button])
+        self.assertIn("Start Practising →", [btn.label for btn in at.button])
 
         # Logout returns visitor to public_landing (NOT login)
         at.button(key="auth_logout_button").click().run()

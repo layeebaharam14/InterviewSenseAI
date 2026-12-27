@@ -107,7 +107,7 @@ def main():
 
     # Floating account badge & Logout button on non-landing protected pages
     # (The private Home page integrates Profile & Logout directly into its top navigation bar.)
-    if authed and current_page not in ('splash', 'public_landing', 'login', 'register', 'landing'):
+    if authed and current_page not in ('splash', 'public_landing', 'login', 'register', 'landing', 'progress_dashboard'):
         render_account_bar()
 
     # Page Container: Dedicated container ensuring clean DOM replacement between pages

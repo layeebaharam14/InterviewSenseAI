@@ -389,6 +389,78 @@ class TestProgressDashboardUI(unittest.TestCase):
         self.assertTrue(len(at.dataframe) >= 1)
         self.assertTrue(len(at.selectbox) >= 1)
 
+    def test_graphs_hidden_by_default_toggle_refresh_and_history_limit(self) -> None:
+        # Seed 5 completed interviews (newest first: Dec 20, Dec 15, Dec 10, Dec 05, Dec 01)
+        for idx, (itype, dt, sc, fb) in enumerate(
+            [
+                ("HR", "2026-12-01T10:00:00Z", 62.0, "Oldest entry 1"),
+                ("Technical", "2026-12-05T10:00:00Z", 68.0, "Older entry 2"),
+                ("HR", "2026-12-10T10:00:00Z", 74.0, "Recent entry 3"),
+                ("Technical", "2026-12-15T10:00:00Z", 80.0, "Recent entry 4"),
+                ("HR", "2026-12-20T10:00:00Z", 86.0, "Newest entry 5"),
+            ]
+        ):
+            create_interview_session(
+                self.user["user_id"], itype, interview_date=dt,
+                status="completed", total_score=sc, feedback_summary=fb, db_path=self.db_path,
+            )
+
+        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+        self._login(at)
+        at.button(key="btn_open_progress_dashboard").click().run()
+        self.assertEqual(len(at.exception), 0)
+
+        # 1. Neither graph visible by default
+        md0 = " ".join(m.value for m in at.markdown)
+        self.assertIsNone(at.session_state["pd_active_graph"])
+        self.assertNotIn("pd-box-title\">Your Performance Over Time", md0)
+        self.assertNotIn("pd-box-title\">HR vs Technical Performance", md0)
+
+        # 2. Recent Interview Activity shows ONLY latest 3 initially
+        self.assertIn("Recent Interview Activity", md0)
+        self.assertIn("Newest entry 5", md0)
+        self.assertIn("Recent entry 4", md0)
+        self.assertIn("Recent entry 3", md0)
+        self.assertNotIn("Older entry 2", md0)
+        self.assertNotIn("Oldest entry 1", md0)
+
+        # 3. Clicking Performance Over Time shows ONLY that graph
+        at.button(key="pd_btn_graph_over_time").click().run()
+        md1 = " ".join(m.value for m in at.markdown)
+        self.assertEqual(at.session_state["pd_active_graph"], "over_time")
+        self.assertIn("pd-box-title\">Your Performance Over Time", md1)
+        self.assertNotIn("pd-box-title\">HR vs Technical Performance", md1)
+
+        # 4. Clicking HR vs Technical switches cleanly (never both!)
+        at.button(key="pd_btn_graph_comparison").click().run()
+        md2 = " ".join(m.value for m in at.markdown)
+        self.assertEqual(at.session_state["pd_active_graph"], "comparison")
+        self.assertIn("pd-box-title\">HR vs Technical Performance", md2)
+        self.assertNotIn("pd-box-title\">Your Performance Over Time", md2)
+
+        # 5. View All History shows ALL 5 completed records including oldest
+        at.button(key="pd_toggle_all_history").click().run()
+        md3 = " ".join(m.value for m in at.markdown)
+        self.assertTrue(at.session_state["pd_show_all_history"])
+        self.assertIn("Older entry 2", md3)
+        self.assertIn("Oldest entry 1", md3)
+
+        # 6. Insert a NEW Technical interview & click Refresh Data (no duplicates!)
+        create_interview_session(
+            self.user["user_id"], "Technical", interview_date="2026-12-26T10:00:00Z",
+            status="completed", total_score=94.0, feedback_summary="Brand new live interview", db_path=self.db_path,
+        )
+        at.button(key="pd_refresh_data").click().run()
+        md4 = " ".join(m.value for m in at.markdown)
+        self.assertIn("Brand new live interview", md4)
+        self.assertEqual(
+            len(get_completed_user_sessions(user_id=self.user["user_id"], db_path=self.db_path)),
+            6,
+        )
+        # Toggle back to Latest 3
+        at.button(key="pd_toggle_all_history").click().run()
+        self.assertFalse(at.session_state["pd_show_all_history"])
+
 
 if __name__ == "__main__":
     unittest.main()

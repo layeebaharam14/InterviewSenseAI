@@ -316,10 +316,24 @@ def build_chart_data(
         count = sum(1 for sc in valid_scores if low <= sc <= high)
         distribution.append({"band": label, "count": count})
 
+    overall_trend = _to_trend_rows(completed)
+    hr_trend = _to_trend_rows(hr_sessions)
+    tech_trend = _to_trend_rows(tech_sessions)
+
+    # Combined multi-series dataset aligned to overall chronological attempt order
+    combined_trend: list[dict[str, Any]] = []
+    for row in overall_trend:
+        combined_trend.append({**row, "series": "Overall"})
+        if row.get("interview_type") == "HR":
+            combined_trend.append({**row, "series": "HR"})
+        elif row.get("interview_type") == "Technical":
+            combined_trend.append({**row, "series": "Technical"})
+
     return {
-        "overall_trend": _to_trend_rows(completed),
-        "hr_trend": _to_trend_rows(hr_sessions),
-        "technical_trend": _to_trend_rows(tech_sessions),
+        "overall_trend": overall_trend,
+        "hr_trend": hr_trend,
+        "technical_trend": tech_trend,
+        "combined_trend": combined_trend,
         "type_counts": [
             {"interview_type": "HR", "count": len(hr_sessions)},
             {"interview_type": "Technical", "count": len(tech_sessions)},

@@ -4,11 +4,11 @@ Covers:
 - Dynamic welcome greeting using authenticated user's name
 - Background video preservation (NOT hidden on private Home)
 - Fixed private header (NO public nav links, dynamic profile + Logout)
+- Removal of Recent Interview Activity section from Home page
 - Live SQLite stats (completed only; NULL excluded from average; incomplete/cancelled excluded)
-- Empty state for new user (0 / 0 / 0 / N/A, "Your interview journey starts here!", "No interviews yet")
-- Recent Interview Activity (3 newest completed records, newest first, NULL score shown as N/A)
+- Empty state for new user (0 / 0 / 0 / N/A, "Your interview journey starts here!")
 - Strict multi-user isolation
-- Navigation triggers: Start Practising -> mode_selection, View My Progress / View All History -> progress_dashboard, Logout -> public_landing
+- Navigation triggers: Start Practising -> mode_selection, View My Progress -> progress_dashboard, Logout -> public_landing
 """
 
 from __future__ import annotations
@@ -99,8 +99,10 @@ class TestPrivateHomeRedesign(unittest.TestCase):
         self.assertIn("Welcome back,", md)
         self.assertIn("Bob Empty", md)
         self.assertIn("Your interview journey starts here!", md)
-        self.assertIn("No interviews yet", md)
         self.assertIn("N/A", md)
+        # Recent Interview Activity must NOT be displayed on the Home page
+        self.assertNotIn("Recent Interview", md)
+        self.assertNotIn("No interviews yet", md)
         self.assertNotIn("Newest Python mastery", md)
         self.assertNotIn("Solid SQL basics", md)
 
@@ -109,16 +111,23 @@ class TestPrivateHomeRedesign(unittest.TestCase):
         self.assertNotIn("#bg-video {\n    display: none", md)
         self.assertNotIn("#bg-video{display:none", md)
 
-        # No public navigation links on private Home
+        # No public navigation links and no View All History button on private Home
         keys = [b.key for b in at.button]
-        for k in ("btn_pub_nav_home", "btn_pub_nav_about", "btn_pub_nav_features", "btn_pub_nav_guidelines"):
+        for k in (
+            "btn_pub_nav_home",
+            "btn_pub_nav_about",
+            "btn_pub_nav_features",
+            "btn_pub_nav_guidelines",
+            "btn_view_all_history",
+            "btn_empty_start_interview",
+        ):
             self.assertNotIn(k, keys)
 
-        # Empty-state Start Interview routes to mode_selection
-        at.button(key="btn_empty_start_interview").click().run()
+        # Start Interview routes to mode_selection
+        at.button(key="btn_hero_start_interview").click().run()
         self.assertEqual(at.session_state["current_page"], "mode_selection")
 
-    def test_populated_stats_recent_three_nulls_and_routes(self) -> None:
+    def test_populated_stats_no_recent_activity_and_routes(self) -> None:
         at = self._login("alice.home@example.com", "AlicePass1")
         self.assertEqual(len(at.exception), 0)
         md = " ".join(m.value for m in at.markdown)
@@ -127,18 +136,17 @@ class TestPrivateHomeRedesign(unittest.TestCase):
         self.assertIn("Alice Mercer", md)
         self.assertIn("80.0/100", md)
         self.assertIn("3 scored completed interview(s)", md)
-        # Recent 3 newest first (Dec 15, Dec 10 [N/A], Dec 05) — Dec 01 oldest omitted, excluded statuses omitted
-        self.assertIn("Newest Python mastery", md)
-        self.assertIn("No audio HR session", md)
-        self.assertIn("Solid SQL basics", md)
+        # Recent Interview Activity section & individual session records must NOT appear on Home
+        self.assertNotIn("Recent Interview", md)
+        self.assertNotIn("Newest Python mastery", md)
+        self.assertNotIn("No audio HR session", md)
+        self.assertNotIn("Solid SQL basics", md)
         self.assertNotIn("Oldest completed HR", md)
         self.assertNotIn("Should be excluded", md)
-        self.assertLess(md.index("Newest Python mastery"), md.index("No audio HR session"))
-        self.assertLess(md.index("No audio HR session"), md.index("Solid SQL basics"))
         self.assertIn("Every Interview Makes You Better.", md)
 
-        # View All History -> progress_dashboard
-        at.button(key="btn_view_all_history").click().run()
+        # View My Progress -> progress_dashboard
+        at.button(key="btn_open_progress_dashboard").click().run()
         self.assertEqual(at.session_state["current_page"], "progress_dashboard")
 
         # Return to private Home & test Start Practising + Logout

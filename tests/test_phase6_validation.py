@@ -316,7 +316,7 @@ class TestPhase6EndToEndValidation(unittest.TestCase):
         self.assertEqual(at.session_state["current_page"], "landing")
 
         # Open Mode Selection from Landing, open Technical Setup, open Dashboard
-        next(b for b in at.button if b.label == "Start Interview").click().run()
+        at.button(key="btn_hero_start_interview").click().run()
         self.assertEqual(at.session_state["current_page"], "mode_selection")
         self.assertEqual(len(at.exception), 0)
         at.button(key="btn_start_tech").click().run()
