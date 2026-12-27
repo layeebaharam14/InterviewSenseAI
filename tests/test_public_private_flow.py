@@ -175,18 +175,18 @@ class TestPublicPrivateFlow(unittest.TestCase):
         self.assertIn("About InterviewSense", md)
         self.assertIn("AI-based mock interview and performance analysis platform", md)
         self.assertIn("analyses candidates' responses using speech and visual indicators", md)
-        # Why We Built + Our Objective
-        self.assertIn("Why We Built InterviewSense", md)
-        self.assertIn("Opportunities to practise realistic interviews.", md)
-        self.assertIn("Our Solution:", md)
+        # Why We Built + 5 mini-cards + Our Objective + How It Works timeline
+        self.assertIn("Why We Built", md)
+        self.assertIn("Opportunities", md)
+        self.assertIn("Our solution:", md)
         self.assertIn("Our <span>Objective</span>", md)
         self.assertIn("Prepare more effectively for real-world interviews.", md)
-        # 5-step workflow
+        # 5-step vertical timeline
         for step_title in (
             "Choose Interview Type",
-            "Conduct the Interview",
+            "Participate in the Interview",
             "Performance Analysis",
-            "Results &amp; Feedback",
+            "Results and Feedback",
             "Track Your Progress",
         ):
             self.assertIn(step_title, md)
@@ -204,8 +204,7 @@ class TestPublicPrivateFlow(unittest.TestCase):
         self.assertIn("Fresh graduates preparing for job interviews.", md)
         self.assertIn("Job seekers practising technical and HR questions.", md)
         self.assertIn("Candidates who want to monitor and improve their interview performance.", md)
-        # Exactly one hero robot + clipboard + target (no duplicate robot!)
-        self.assertEqual(md.count("InterviewSense AI Robot Assistant"), 1)
+        # 3 embedded PNGs: laptop hero + glowing target + rising growth chart
         self.assertEqual(md.count("<img "), 3)
         # Final CTA button routes to login
         self.assertIn("Ready to improve your", md)

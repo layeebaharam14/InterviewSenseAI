@@ -380,13 +380,18 @@ def _inject_public_css(active_tab: str) -> None:
 }}
 
 div[data-testid="stElementContainer"]:has(#public-landing-styles),
-div[data-testid="stElementContainer"]:has(#top-anchor) {{
+div[data-testid="stElementContainer"]:has(#top-anchor),
+div[data-testid="stElementContainer"]:has(#bg-video),
+div[data-testid="stElementContainer"]:has(#video-overlay),
+div[data-testid="stElementContainer"]:has(style),
+div[data-testid="stElementContainer"]:has([id^="st-scroll-trigger-"]) {{
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
 }}
 div[data-testid="stElementContainer"]:has(#pub-bg-decor) {{
+    position: absolute !important;
     height: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
@@ -475,6 +480,12 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     padding: 0 clamp(1rem, 3.2vw, 3rem) !important;
     margin: 0 !important;
     box-sizing: border-box !important;
+}}
+div[data-testid="stLayoutWrapper"]:has(> .st-key-public_header_bar) {{
+    position: absolute !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 0 !important;
 }}
 .st-key-public_header_bar > div[data-testid="stVerticalBlock"],
 .st-key-public_header_bar div[data-testid="stHorizontalBlock"],
@@ -993,7 +1004,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     padding: 0 !important;
 }}
 .about-hero-title {{
-    font-size: clamp(2.25rem, 4.1vw, 3.35rem) !important;
+    font-size: clamp(1.6rem, 3.4vw, 2.8rem) !important;
     font-weight: 800 !important;
     letter-spacing: -0.02em !important;
     line-height: 1.1 !important;
@@ -1434,7 +1445,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     margin: 0 !important;
 }}
 
-@media (max-width: 1100px) {{
+@media (max-width: 700px) {{
     .about-workflow-row {{
         flex-wrap: wrap;
         justify-content: center;
@@ -1457,12 +1468,26 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         border-right: none;
     }}
 }}
-@media (max-width: 900px) {{
+@media (max-width: 700px) {{
     .about-split-grid {{
         grid-template-columns: 1fr;
     }}
     .about-divider-title {{
         white-space: normal;
+    }}
+}}
+@media (max-width: 900px) {{
+    .about-hero-title {{
+        font-size: clamp(1.35rem, 2.8vw, 2rem) !important;
+    }}
+    .about-hero-p {{
+        font-size: 0.8rem !important;
+        line-height: 1.45 !important;
+    }}
+    .about-card-intro,
+    .about-check-list li {{
+        font-size: 0.78rem !important;
+        line-height: 1.4 !important;
     }}
 }}
 @media (max-width: 640px) {{
@@ -1523,7 +1548,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     padding: 0 !important;
 }}
 .feat-hero-title {{
-    font-size: clamp(2.15rem, 3.9vw, 3.2rem) !important;
+    font-size: clamp(1.6rem, 3vw, 2.35rem) !important;
     font-weight: 800 !important;
     letter-spacing: -0.02em !important;
     line-height: 1.12 !important;
@@ -1758,7 +1783,24 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     margin: 0 !important;
 }}
 
-@media (max-width: 980px) {{
+@media (max-width: 900px) {{
+    .feat-card {{
+        padding: 1.05rem;
+    }}
+    .feat-card-body {{
+        gap: 0.65rem;
+    }}
+    .feat-card-art {{
+        flex-basis: 120px;
+    }}
+    .feat-card-art img {{
+        width: 120px;
+    }}
+    .feat-card-title {{
+        font-size: 1.05rem;
+    }}
+}}
+@media (max-width: 700px) {{
     .feat-grid-2 {{
         grid-template-columns: 1fr;
     }}
@@ -2202,7 +2244,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     margin: 0 !important;
 }}
 
-@media (max-width: 1120px) {{
+@media (max-width: 760px) {{
     .guide-env-grid {{
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }}
@@ -2213,7 +2255,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         grid-template-columns: 1fr;
     }}
 }}
-@media (max-width: 760px) {{
+@media (max-width: 640px) {{
     .guide-env-grid,
     .guide-tips-grid,
     .guide-mode-pair {{
@@ -2271,7 +2313,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }}
 }}
-@media (max-width: 820px) {{
+@media (max-width: 700px) {{
     .pub-brand-text {{ display: none; }}
     .st-key-pub_nav_group > div[data-testid="stHorizontalBlock"] {{ gap: 0.7rem !important; }}
     .st-key-pub_nav_group button {{ font-size: 0.85rem !important; }}
@@ -2443,6 +2485,17 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     pointer-events: none;
 }}
 @media (max-width: 1024px) {{
+    .about-why-wrap {{
+        grid-template-columns: 160px minmax(0, 1fr);
+        gap: 1rem;
+        padding: 1.15rem 1.25rem;
+    }}
+    .about-mini-grid {{
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.5rem;
+    }}
+}}
+@media (max-width: 700px) {{
     .about-why-wrap {{ grid-template-columns: 1fr; }}
     .about-mini-grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
 }}
@@ -2454,7 +2507,10 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     .pub-bottom-cards, .pub-grid-2, .pub-grid-3 {{ grid-template-columns: 1fr; }}
 }}"""
     compact_css = "\n".join(line.strip() for line in raw_css.splitlines() if line.strip())
-    st.markdown(f"<style>\n{compact_css}\n</style>", unsafe_allow_html=True)
+    st.markdown(
+        f'<style id="public-landing-styles">\n{compact_css}\n</style>',
+        unsafe_allow_html=True,
+    )
 
     # Ambient bottom dotted wave SVG
     st.markdown(
