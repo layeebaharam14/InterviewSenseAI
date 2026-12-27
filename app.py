@@ -2,6 +2,8 @@
 InterviewSense AI - Main Application Entry Point
 Run with:  streamlit run app.py
 """
+import time
+
 import streamlit as st
 
 from src.interviewsense.utils.styling import apply_css, scroll_to_top
@@ -14,7 +16,7 @@ from src.interviewsense.ui.auth import (
     render_login_page,
     render_register_page,
 )
-from src.interviewsense.ui.splash import render_splash_screen
+from src.interviewsense.ui.splash import SPLASH_DURATION_SECONDS, render_splash_screen
 from src.interviewsense.ui.public_landing import render_public_landing_page
 from src.interviewsense.ui.landing import render_landing_page
 from src.interviewsense.ui.mode_selection import render_mode_selection_page
