@@ -3230,11 +3230,12 @@ def render_public_landing_page() -> None:
     _inject_public_css(active_tab)
     _render_public_header(active_tab)
 
-    if active_tab == "Home":
-        _render_public_home()
-    elif active_tab == "About":
-        _render_public_about()
-    elif active_tab == "Features":
-        _render_public_features()
-    elif active_tab == "Guidelines":
-        _render_public_guidelines()
+    with st.container(key=f"pub_tab_view_{active_tab.lower()}"):
+        if active_tab == "Home":
+            _render_public_home()
+        elif active_tab == "About":
+            _render_public_about()
+        elif active_tab == "Features":
+            _render_public_features()
+        elif active_tab == "Guidelines":
+            _render_public_guidelines()

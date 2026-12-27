@@ -1012,6 +1012,121 @@ def apply_css():
         st.html(engine_script, unsafe_allow_javascript=True)
     except Exception:
         pass
+    inject_page_transitions()
+
+
+def inject_page_transitions() -> None:
+    """Inject subtle, layout-neutral fade transitions, top loading shimmer, and duplicate-click guard."""
+    raw_css = """
+div[data-testid="stElementContainer"]:has(#is-page-transitions-marker) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+@keyframes isPageFadeIn {
+    from { opacity: 0.01; }
+    to { opacity: 1; }
+}
+@keyframes isNavShimmer {
+    0% { background-position: -45% 0; }
+    100% { background-position: 145% 0; }
+}
+div[class*="st-key-page_view_"],
+div[class*="st-key-pub_tab_view_"] {
+    animation: isPageFadeIn 0.19s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+div[class*="st-key-pub_tab_view_"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+div[class*="st-key-page_view_"][data-stale="true"],
+div[class*="st-key-pub_tab_view_"][data-stale="true"] {
+    opacity: 0 !important;
+    transition: opacity 0.14s ease-out !important;
+    pointer-events: none !important;
+}
+[data-testid="stApp"]::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    z-index: 2147483000;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent 0%, #2563eb 25%, #22d3ee 55%, #67e8f9 75%, transparent 100%);
+    background-size: 42% 100%;
+    background-repeat: no-repeat;
+    transition: opacity 0.14s ease;
+}
+[data-testid="stApp"][data-test-script-state="running"]::before {
+    opacity: 0.95;
+    animation: isNavShimmer 0.95s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+[data-testid="stApp"]:has(#is-splash-root)::before {
+    display: none !important;
+    opacity: 0 !important;
+    animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    div[class*="st-key-page_view_"],
+    div[class*="st-key-pub_tab_view_"],
+    [data-testid="stApp"][data-test-script-state="running"]::before {
+        animation: none !important;
+        transition: none !important;
+    }
+    div[class*="st-key-page_view_"][data-stale="true"],
+    div[class*="st-key-pub_tab_view_"][data-stale="true"] {
+        transition: none !important;
+    }
+}
+"""
+    compact_css = "\n".join(line.strip() for line in raw_css.splitlines() if line.strip())
+    st.markdown(
+        f'<style>\n{compact_css}\n</style>\n<div id="is-page-transitions-marker"></div>',
+        unsafe_allow_html=True,
+    )
+    try:
+        guard_js = """
+        <script>
+        (function() {
+            try {
+                var pWin = (window.parent && window.parent.document) ? window.parent : window;
+                var pDoc = pWin.document || document;
+                if (pWin.__isNavGuardAttached) { return; }
+                pWin.__isNavGuardAttached = true;
+                var lastBtn = null;
+                var lastTs = 0;
+                pDoc.addEventListener('click', function(e) {
+                    var target = e.target && e.target.closest ? e.target.closest('button[data-testid^="stBaseButton"]') : null;
+                    if (!target) { return; }
+                    var label = (target.innerText || target.getAttribute('aria-label') || '').trim();
+                    if (/\\b(stop|cancel|abort|end|pause)\\b/i.test(label)) { return; }
+                    var app = pDoc.querySelector('[data-testid="stApp"]');
+                    var running = app && app.getAttribute('data-test-script-state') === 'running';
+                    var now = Date.now();
+                    if (running && target === lastBtn && (now - lastTs) < 650) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                    lastBtn = target;
+                    lastTs = now;
+                }, true);
+            } catch (err) {}
+        })();
+        </script>
+        """
+        st.html(guard_js, unsafe_allow_javascript=True)
+    except Exception:
+        pass
+
 
 def speak_question(text):
     """
