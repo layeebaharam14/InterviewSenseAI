@@ -180,7 +180,7 @@ def render_login_page() -> None:
             "Create an Account",
             key="goto_register_button",
             type="secondary",
-            use_container_width=True,
+            width="stretch",
         ):
             st.session_state.auth_flash_success = None
             st.session_state.current_page = "register"
@@ -264,7 +264,7 @@ def render_register_page() -> None:
             "Back to Login",
             key="goto_login_button",
             type="secondary",
-            use_container_width=True,
+            width="stretch",
         ):
             st.session_state.current_page = "login"
             scroll_to_top()
