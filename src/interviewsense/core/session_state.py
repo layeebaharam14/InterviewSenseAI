@@ -34,6 +34,12 @@ def init_session_state():
         st.session_state.last_audio_error = None
     if 'candidate_name' not in st.session_state:
         st.session_state.candidate_name = ""
+    if 'hr_run_id' not in st.session_state:
+        st.session_state.hr_run_id = uuid.uuid4().hex
+    if 'hr_saved_session_id' not in st.session_state:
+        st.session_state.hr_saved_session_id = None
+    if 'technical_saved_session_id' not in st.session_state:
+        st.session_state.technical_saved_session_id = None
     if 'technical_domain' not in st.session_state:
         st.session_state.technical_domain = None
     if 'technical_skills' not in st.session_state:

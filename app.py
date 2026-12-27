@@ -22,6 +22,7 @@ from src.interviewsense.ui.technical_submission import render_technical_submissi
 from src.interviewsense.ui.technical_results import render_technical_results_page
 from src.interviewsense.ui.hr_interview import render_interview_page
 from src.interviewsense.ui.hr_results import render_results_page
+from src.interviewsense.ui.progress_dashboard import render_progress_dashboard_page
 
 # Application Configuration
 st.set_page_config(page_title="InterviewSense AI", layout="centered")
@@ -120,6 +121,8 @@ def main():
                 render_interview_page()
             elif page == 'results':
                 render_results_page()
+            elif page == 'progress_dashboard':
+                render_progress_dashboard_page()
 
 
 if __name__ == "__main__":

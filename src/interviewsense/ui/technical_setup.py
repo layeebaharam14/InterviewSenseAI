@@ -307,6 +307,8 @@ def render_technical_setup_page():
                 st.session_state.technical_performance_level = "Needs Improvement"
                 st.session_state.technical_evaluation_completed = False
                 st.session_state.technical_hardware_verified = False
+                st.session_state.technical_session_id = uuid.uuid4().hex[:10]
+                st.session_state.technical_saved_session_id = None
                 # Clear previous technical answer input and speech session keys
                 for k in list(st.session_state.keys()):
                     if any(k.startswith(prefix) for prefix in [

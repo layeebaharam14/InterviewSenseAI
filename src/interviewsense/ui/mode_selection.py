@@ -66,6 +66,8 @@ def start_mock_interview():
     st.session_state.hardware_verified = True
     st.session_state.frames = []
     st.session_state.last_audio_error = None
+    st.session_state.hr_run_id = uuid.uuid4().hex
+    st.session_state.hr_saved_session_id = None
     scroll_to_top()
     st.rerun()
 
@@ -209,6 +211,15 @@ def render_mode_selection_page():
         """, unsafe_allow_html=True)
         if st.button("Start Technical Interview", key="btn_start_tech", type="primary", use_container_width=True):
             st.session_state.current_page = 'technical_setup'
+            scroll_to_top()
+            st.rerun()
+
+    st.write("")
+    c_pd_l, c_pd_c, c_pd_r = st.columns([1.2, 2.0, 1.2])
+    with c_pd_c:
+        if st.button("📊 Personal Progress Dashboard", key="btn_mode_progress_dashboard", type="secondary", use_container_width=True):
+            st.session_state.current_page = 'progress_dashboard'
+            st.session_state.current_tab = 'Home'
             scroll_to_top()
             st.rerun()
 

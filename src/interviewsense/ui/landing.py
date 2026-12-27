@@ -192,6 +192,11 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-home_hero),
                 scroll_to_top()
                 st.rerun()
 
+            if st.button("📊 Personal Progress Dashboard", key="btn_open_progress_dashboard", type="secondary", use_container_width=True):
+                st.session_state.current_page = 'progress_dashboard'
+                scroll_to_top()
+                st.rerun()
+
     elif st.session_state.current_tab == "About":
         # CSS specific to the About tab to turn st.columns into distinct glass cards
         st.markdown("""

@@ -27,6 +27,7 @@ from src.interviewsense.analysis.technical_evaluation import (
     generate_improvement_roadmap,
 )
 from src.interviewsense.reports.technical_report_pdf import generate_technical_pdf_report
+from src.interviewsense.services.interview_history import save_completed_technical_interview
 from src.interviewsense.services.technical_speech import (
     normalize_technical_terms,
     record_and_transcribe_audio,
@@ -98,6 +99,26 @@ def render_technical_results_page():
     # Generate Combined Synthesis and Personalised Roadmap
     combined_summary = generate_combined_summary(results, audio_results, overall_vis)
     roadmap = generate_improvement_roadmap(results, audio_results, overall_vis)
+
+    # Automatic saving of completed Technical interviews (idempotent per technical_session_id)
+    tech_is_complete = (
+        bool(st.session_state.get("technical_evaluation_completed"))
+        and results.get("total_questions", 0) > 0
+    )
+    if tech_is_complete:
+        if not st.session_state.get("technical_session_id"):
+            st.session_state.technical_session_id = uuid.uuid4().hex[:10]
+        saved_tech = save_completed_technical_interview(
+            results,
+            run_id=st.session_state.technical_session_id,
+            domain=st.session_state.get("technical_domain"),
+            skills=list(st.session_state.get("technical_skills") or []),
+            difficulty=st.session_state.get("technical_difficulty"),
+            combined_summary=combined_summary,
+            is_complete=True,
+        )
+        if saved_tech is not None:
+            st.session_state.technical_saved_session_id = saved_tech["session_id"]
 
     candidate_name = st.session_state.get("candidate_name") or "Candidate"
     interview_timestamp = datetime.now().strftime("%B %d, %Y - %I:%M %p")
@@ -743,6 +764,7 @@ def render_technical_results_page():
             # Clean up temporary audio files from previous session
             cleanup_temp_audio(st.session_state.get('technical_session_id'))
             st.session_state.technical_session_id = uuid.uuid4().hex[:10]
+            st.session_state.technical_saved_session_id = None
             st.session_state.technical_audio_files = {}
             st.session_state.technical_transcripts = {}
             st.session_state.technical_raw_transcripts = {}

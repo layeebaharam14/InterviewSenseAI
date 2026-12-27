@@ -7,6 +7,7 @@ and multi-page PDF export.
 
 import streamlit as st
 import re
+import uuid
 from datetime import datetime
 
 from src.interviewsense.utils.styling import scroll_to_top
@@ -17,6 +18,7 @@ from src.interviewsense.core.insights import (
     generate_mock_interview_summary,
 )
 from src.interviewsense.reports.hr_report_pdf import generate_hr_pdf_report
+from src.interviewsense.services.interview_history import save_completed_hr_interview
 
 
 def render_results_page():
@@ -195,6 +197,24 @@ def render_results_page():
     verdict = summary["verdict"]
     score_note = summary["score_note"]
     coverage_status = summary["coverage_status"]
+
+    # Automatic saving of completed HR interviews (idempotent per hr_run_id)
+    hr_is_complete = (
+        total_q > 0
+        and st.session_state.get("question_index", 0) >= total_q
+        and len(v_results) >= total_q
+        and len(a_results) >= total_q
+    )
+    if hr_is_complete:
+        if not st.session_state.get("hr_run_id"):
+            st.session_state.hr_run_id = uuid.uuid4().hex
+        saved_hr = save_completed_hr_interview(
+            summary,
+            run_id=st.session_state.hr_run_id,
+            is_complete=True,
+        )
+        if saved_hr is not None:
+            st.session_state.hr_saved_session_id = saved_hr["session_id"]
 
     # -----------------------------------------------------------------
     # A. Overall Performance & Data Notice
@@ -438,6 +458,8 @@ def render_results_page():
             st.session_state.question_spoken = False
             st.session_state.hardware_verified = False
             st.session_state.last_audio_error = None
+            st.session_state.hr_run_id = uuid.uuid4().hex
+            st.session_state.hr_saved_session_id = None
             st.session_state.pop("evaluation_summary", None)
             st.session_state.pop("mock_interview_summary", None)
             scroll_to_top()
