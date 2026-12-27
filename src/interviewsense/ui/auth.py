@@ -21,9 +21,8 @@ from src.interviewsense.utils.styling import scroll_to_top
 
 
 def _inject_auth_css() -> None:
-    """Apply consistent glassmorphic styling scoped to authentication pages."""
-    st.markdown(
-        """<style>
+    """Apply cohesive dark glassmorphic card & bright light-input styling scoped to auth pages."""
+    raw_css = """
 div[data-testid="stElementContainer"]:has(#auth-style-marker) {
     display: none !important;
     height: 0 !important;
@@ -31,88 +30,289 @@ div[data-testid="stElementContainer"]:has(#auth-style-marker) {
     padding: 0 !important;
 }
 .st-key-auth_card {
-    max-width: 460px !important;
-    margin: 2.2rem auto 2rem auto !important;
-    padding: 2rem 2.2rem 1.8rem 2.2rem !important;
-    background: linear-gradient(145deg, rgba(11, 17, 32, 0.88), rgba(15, 23, 42, 0.92)) !important;
-    border: 1px solid rgba(56, 189, 248, 0.28) !important;
-    border-radius: 18px !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 28px rgba(0, 234, 255, 0.08) !important;
-    backdrop-filter: blur(14px) !important;
+    max-width: 456px !important;
+    width: 100% !important;
+    margin: 1.8rem auto 1.8rem auto !important;
+    padding: 1.95rem 2.1rem 1.7rem 2.1rem !important;
+    background: linear-gradient(155deg, rgba(8, 22, 52, 0.88) 0%, rgba(4, 14, 34, 0.92) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.34) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52), 0 0 32px rgba(6, 182, 212, 0.12), inset 0 1px 0 rgba(186, 230, 253, 0.14) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    box-sizing: border-box !important;
 }
 .auth-brand {
     text-align: center;
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.95rem;
 }
 .auth-brand-title {
-    font-size: 1.85rem;
-    font-weight: 800;
-    color: #ffffff;
-    text-shadow: 0 0 20px rgba(0, 234, 255, 0.45);
-    margin: 0 0 0.25rem 0;
+    font-size: 1.8rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    color: #ffffff !important;
+    text-shadow: 0 0 22px rgba(34, 211, 238, 0.42) !important;
+    margin: 0 0 0.28rem 0 !important;
+    line-height: 1.2 !important;
 }
 .auth-brand-subtitle {
-    font-size: 0.95rem;
-    color: #94a3b8;
-    margin: 0;
+    font-size: 0.93rem !important;
+    color: #cbd5e1 !important;
+    margin: 0 !important;
+    line-height: 1.45 !important;
 }
 .auth-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.35), transparent);
-    margin: 1rem 0 1rem 0;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.36), transparent);
+    margin: 0.95rem 0 0.95rem 0;
 }
 .auth-footer-note {
-    text-align: center;
-    color: #94a3b8;
-    font-size: 0.88rem;
-    margin: 0.4rem 0 0.5rem 0;
+    text-align: center !important;
+    color: #cbd5e1 !important;
+    font-size: 0.88rem !important;
+    margin: 0.25rem 0 0.55rem 0 !important;
 }
 .auth-pw-hint {
-    color: #94a3b8;
-    font-size: 0.78rem;
-    margin-top: -0.35rem;
-    margin-bottom: 0.65rem;
+    color: #94a3b8 !important;
+    font-size: 0.77rem !important;
+    line-height: 1.38 !important;
+    margin: -0.25rem 0 0.65rem 0 !important;
 }
 .st-key-auth_card [data-testid="stForm"] {
     border: none !important;
     padding: 0 !important;
+    margin: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
 }
-.st-key-auth_card input {
-    background-color: rgba(2, 6, 23, 0.75) !important;
-    color: #f8fafc !important;
-    border: 1px solid rgba(56, 189, 248, 0.25) !important;
-    border-radius: 10px !important;
+.st-key-auth_card [data-testid="stTextInput"] {
+    margin-bottom: 0.55rem !important;
 }
-.st-key-auth_card input:focus {
-    border-color: #38bdf8 !important;
-    box-shadow: 0 0 0 1px #38bdf8 !important;
-}
+.st-key-auth_card [data-testid="stWidgetLabel"] label,
+.st-key-auth_card [data-testid="stWidgetLabel"] p,
 .st-key-auth_card label {
     color: #e2e8f0 !important;
+    font-size: 0.89rem !important;
     font-weight: 600 !important;
+    margin-bottom: 0.32rem !important;
+    letter-spacing: 0.01em !important;
+    text-shadow: none !important;
+}
+/* Unified white/off-white input shell (covers both text & password toggle seamlessly) */
+.st-key-auth_card [data-baseweb="input"],
+.st-key-auth_card [data-testid="stTextInputRootElement"] {
+    background-color: #F4F6FA !important;
+    border: 1.5px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    min-height: 46px !important;
+    height: 46px !important;
+    box-shadow: 0 2px 6px rgba(2, 6, 23, 0.22) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+.st-key-auth_card [data-baseweb="input"]:hover,
+.st-key-auth_card [data-testid="stTextInputRootElement"]:hover {
+    background-color: #FFFFFF !important;
+    border-color: #93C5FD !important;
+}
+.st-key-auth_card [data-baseweb="input"]:focus-within,
+.st-key-auth_card [data-testid="stTextInputRootElement"]:focus-within {
+    background-color: #FFFFFF !important;
+    border-color: #06B6D4 !important;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.28), 0 0 14px rgba(34, 211, 238, 0.24) !important;
+}
+.st-key-auth_card [data-baseweb="base-input"] {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    height: 100% !important;
+    flex: 1 1 auto !important;
+}
+.st-key-auth_card input {
+    background-color: transparent !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    caret-color: #0284C7 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    font-size: 0.95rem !important;
+    font-weight: 500 !important;
+    padding: 0.65rem 0.95rem !important;
+    height: 100% !important;
+    line-height: 1.4 !important;
+}
+.st-key-auth_card input::placeholder {
+    color: #6B7280 !important;
+    -webkit-text-fill-color: #6B7280 !important;
+    opacity: 1 !important;
+    font-weight: 400 !important;
+}
+.st-key-auth_card input:-webkit-autofill,
+.st-key-auth_card input:-webkit-autofill:hover,
+.st-key-auth_card input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+    -webkit-text-fill-color: #111827 !important;
+    transition: background-color 5000s ease-in-out 0s !important;
+}
+/* Seamless password show/hide toggle inside the white field */
+.st-key-auth_card [data-baseweb="input"] > div:last-child,
+.st-key-auth_card [data-testid="textInputRootElement"] button,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button,
+.st-key-auth_card [data-baseweb="input"] button {
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #475569 !important;
+    min-height: 100% !important;
+    height: 44px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transform: none !important;
+    transition: color 0.18s ease, background-color 0.18s ease !important;
+}
+.st-key-auth_card [data-baseweb="input"] button svg,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button svg,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button [data-testid="stIconMaterial"] {
+    fill: #475569 !important;
+    color: #475569 !important;
+    font-size: 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+    line-height: 19px !important;
+    transition: fill 0.18s ease, color 0.18s ease !important;
+}
+.st-key-auth_card [data-baseweb="input"] button:hover,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button:hover {
+    background-color: rgba(14, 165, 233, 0.12) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+.st-key-auth_card [data-baseweb="input"] button:hover svg,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button:hover svg,
+.st-key-auth_card [data-testid="stTextInputRootElement"] button:hover [data-testid="stIconMaterial"] {
+    fill: #0284C7 !important;
+    color: #0284C7 !important;
+}
+/* Primary Form Submit / Action Buttons (Log In & Register) */
+.st-key-auth_card [data-testid="stFormSubmitButton"] {
+    margin-top: 0.65rem !important;
+    width: 100% !important;
 }
 .st-key-auth_card button[kind="primaryFormSubmit"],
-.st-key-auth_card button[kind="primary"] {
-    background: linear-gradient(90deg, #00c6ff, #0072ff) !important;
+.st-key-auth_card button[kind="primary"],
+.st-key-auth_card button[data-testid="stBaseButton-primaryFormSubmit"],
+.st-key-auth_card button[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(110deg, #2563EB 0%, #06B6D4 100%) !important;
+    color: #FFFFFF !important;
     border: none !important;
-    border-radius: 12px !important;
-    color: #ffffff !important;
+    border-radius: 10px !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 1.4rem !important;
+    font-size: 0.98rem !important;
     font-weight: 700 !important;
-    box-shadow: 0 0 20px rgba(0, 198, 255, 0.35) !important;
+    letter-spacing: 0.03em !important;
+    text-transform: none !important;
+    box-shadow: 0 8px 24px rgba(6, 182, 212, 0.34), 0 2px 6px rgba(37, 99, 235, 0.25) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
+}
+.st-key-auth_card button[kind="primaryFormSubmit"] p,
+.st-key-auth_card button[kind="primary"] p,
+.st-key-auth_card button[data-testid="stBaseButton-primaryFormSubmit"] p {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 0.98rem !important;
+    margin: 0 !important;
+    text-shadow: none !important;
 }
 .st-key-auth_card button[kind="primaryFormSubmit"]:hover,
-.st-key-auth_card button[kind="primary"]:hover {
-    box-shadow: 0 0 28px rgba(0, 198, 255, 0.55) !important;
+.st-key-auth_card button[kind="primary"]:hover,
+.st-key-auth_card button[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+    filter: brightness(1.08) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(6, 182, 212, 0.5), 0 0 18px rgba(34, 211, 238, 0.28) !important;
 }
-.st-key-auth_card button[kind="secondary"] {
-    background: rgba(15, 23, 42, 0.75) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+.st-key-auth_card button[kind="primaryFormSubmit"]:active,
+.st-key-auth_card button[kind="primary"]:active,
+.st-key-auth_card button[data-testid="stBaseButton-primaryFormSubmit"]:active {
+    transform: translateY(0) scale(0.99) !important;
+    filter: brightness(0.97) !important;
+    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.32) !important;
+}
+/* Secondary Outlined Buttons (Create an Account, Back to Login, Back to Home) */
+.st-key-auth_card .stButton {
+    margin: 0.22rem 0 !important;
+    width: 100% !important;
+}
+.st-key-auth_card button[kind="secondary"],
+.st-key-auth_card button[data-testid="stBaseButton-secondary"] {
+    background: rgba(8, 22, 52, 0.55) !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
     border-radius: 10px !important;
-    color: #38bdf8 !important;
+    color: #F8FAFC !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 1.2rem !important;
+    font-size: 0.92rem !important;
     font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease !important;
 }
-</style><div id="auth-style-marker"></div>""",
+.st-key-auth_card button[kind="secondary"] p,
+.st-key-auth_card button[data-testid="stBaseButton-secondary"] p {
+    color: #F8FAFC !important;
+    font-weight: 600 !important;
+    font-size: 0.92rem !important;
+    margin: 0 !important;
+    text-shadow: none !important;
+}
+.st-key-auth_card button[kind="secondary"]:hover,
+.st-key-auth_card button[data-testid="stBaseButton-secondary"]:hover {
+    background: rgba(14, 116, 144, 0.22) !important;
+    border-color: #22D3EE !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 20px rgba(6, 182, 212, 0.22) !important;
+}
+.st-key-auth_card button[kind="secondary"]:active,
+.st-key-auth_card button[data-testid="stBaseButton-secondary"]:active {
+    transform: translateY(0) !important;
+}
+@media (max-width: 540px) {
+    .st-key-auth_card {
+        margin: 1rem auto !important;
+        padding: 1.45rem 1.25rem 1.35rem 1.25rem !important;
+        border-radius: 16px !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .st-key-auth_card button,
+    .st-key-auth_card [data-baseweb="input"] {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+"""
+    compact_css = "\n".join(line.strip() for line in raw_css.splitlines() if line.strip())
+    st.markdown(
+        f"<style>\n{compact_css}\n</style>\n<div id=\"auth-style-marker\"></div>",
         unsafe_allow_html=True,
     )
 
@@ -161,7 +361,8 @@ def render_login_page() -> None:
 
         if submitted:
             st.session_state["_login_email_draft"] = email
-            result = authenticate_user(email, password)
+            with st.spinner("Signing in..."):
+                result = authenticate_user(email, password)
             if result.success and result.user is not None:
                 st.session_state["_login_email_draft"] = ""
                 st.session_state.splash_shown = True
@@ -257,7 +458,8 @@ def render_register_page() -> None:
         if submitted:
             st.session_state["_register_name_draft"] = full_name
             st.session_state["_register_email_draft"] = email
-            result = register_user(full_name, email, password, confirm_password)
+            with st.spinner("Creating your account..."):
+                result = register_user(full_name, email, password, confirm_password)
             if result.success and result.user is not None:
                 st.session_state["_register_name_draft"] = ""
                 st.session_state["_register_email_draft"] = ""
