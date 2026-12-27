@@ -10,6 +10,11 @@ import uuid
 from datetime import datetime
 
 from src.interviewsense.auth import get_current_user, logout_user_session
+from src.interviewsense.services.progress_dashboard import (
+    _format_display_date,
+    calculate_overall_statistics,
+    get_completed_user_sessions,
+)
 from src.interviewsense.utils.styling import scroll_to_top, apply_css, speak_question
 from src.interviewsense.analysis.video_analysis import (
     aggregate_video_analysis,
@@ -49,13 +54,31 @@ from src.interviewsense.core.app_helpers import (
 )
 
 
-def _render_unified_navbar() -> None:
-    """Render a clean, radio-free horizontal header with integrated profile & Logout."""
-    active_tab = st.session_state.get("current_tab", "Home")
-    if active_tab not in ("Home", "About", "Features", "Guidelines"):
-        active_tab = "Home"
-        st.session_state.current_tab = "Home"
+_BRAND_LOGO_SVG = """<svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="15" cy="17" r="11" stroke="#f43f5e" stroke-width="2.6"/><circle cx="15" cy="17" r="6.8" stroke="#f8fafc" stroke-width="2.2"/><circle cx="15" cy="17" r="2.8" fill="#38bdf8"/><path d="M16 16L26 6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><path d="M22.5 5.5L26 6L26.5 9.5" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
 
+_PH_START_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.22)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>"""
+_PH_DASH_ICON = """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#818cf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#60a5fa"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#22d3ee"/></svg>"""
+_PH_MOTIV_ICON = """<svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="8" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><circle cx="11" cy="13" r="4.5" stroke="#7dd3fc" stroke-width="1.8"/><circle cx="11" cy="13" r="1.5" fill="#bae6fd"/><path d="M12 12l8-8M17 4h3v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+_PH_STAT_ICONS = (
+    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11l3 3 7-7" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>""",
+    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.6 0-7 1.3-7 3.8V19h9v-2c0-1.1.4-2.1 1-2.9-.7-.1-1.9-.1-3-.1Zm8 0c-.3 0-.6 0-1 .1 1.1.8 1.9 1.9 1.9 3.3V19H23v-2.2c0-2.5-4.4-3.8-7-3.8Z" fill="#38bdf8"/></svg>""",
+    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5.5l-3 13" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round" fill="rgba(34,211,238,0.18)"/></svg>""",
+)
+
+
+def _format_summary_snippet(summary: str | None, max_len: int = 115) -> str:
+    """Extract a clean single-line preview from feedback_summary without mutating stored text."""
+    if not summary:
+        return "Completed interview saved to your history."
+    compact = " ".join(str(summary).replace("|", " · ").split())
+    if len(compact) > max_len:
+        compact = compact[: max_len - 1].rstrip() + "…"
+    return html.escape(compact)
+
+
+def _render_unified_navbar() -> None:
+    """Render a clean fixed private header with logo, profile name, and Logout."""
     user = get_current_user()
     display_name = (
         html.escape(str(user.get("name") or user.get("email") or "User"))
@@ -63,318 +86,201 @@ def _render_unified_navbar() -> None:
         else None
     )
 
-    active_btn_css = f"""
-    .st-key-nav_tab_{active_tab} button {{
-        color: #38bdf8 !important;
-        font-weight: 700 !important;
-    }}
-    .st-key-nav_tab_{active_tab} button::after {{
-        width: 100% !important;
-        opacity: 1 !important;
-    }}
-    """
-
-    st.markdown(
-        f"""<div id="unified-navbar-css">
-<style>
+    raw_nav_css = """
 div[data-testid="stElementContainer"]:has(#unified-navbar-css),
 div[data-testid="stElementContainer"]:has(#top-anchor),
-div[data-testid="stElementContainer"]:has(#landing-page-marker) {{
+div[data-testid="stElementContainer"]:has(#landing-page-marker) {
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
-}}
-
-/* Single unified fixed top navigation bar */
-.st-key-top_header_bar {{
+}
+[data-testid="stHeaderActionElements"] {
+    display: none !important;
+}
+.st-key-top_header_bar {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    width: 100% !important;
-    height: 62px !important;
+    width: 100vw !important;
+    height: 66px !important;
     z-index: 1000000 !important;
-    background: rgba(2, 8, 23, 0.72) !important;
+    background: rgba(3, 10, 28, 0.78) !important;
     backdrop-filter: blur(18px) !important;
     -webkit-backdrop-filter: blur(18px) !important;
-    border-bottom: 1px solid rgba(56, 189, 248, 0.16) !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.32) !important;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
+    box-shadow: 0 6px 26px rgba(0, 0, 0, 0.36) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 0 clamp(0.85rem, 2.5vw, 2.2rem) !important;
+    padding: 0 clamp(1rem, 3vw, 2.6rem) !important;
     box-sizing: border-box !important;
-}}
-
+}
 .st-key-top_header_bar > div[data-testid="stVerticalBlock"],
 .st-key-top_header_bar div[data-testid="stHorizontalBlock"],
-.st-key-top_header_bar div[data-testid="stColumns"] {{
+.st-key-top_header_bar div[data-testid="stColumns"] {
     width: 100% !important;
-    max-width: 1360px !important;
+    max-width: 1280px !important;
+    height: 66px !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 0.75rem !important;
+    gap: 1rem !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 auto !important;
-}}
-
+}
 .st-key-top_header_bar [data-testid="stColumn"],
-.st-key-top_header_bar div[data-testid="column"] {{
+.st-key-top_header_bar div[data-testid="column"],
+.st-key-top_header_bar [data-testid="stElementContainer"] {
     display: flex !important;
     align-items: center !important;
     padding: 0 !important;
     margin: 0 !important;
     min-width: 0 !important;
+    width: auto !important;
     background: transparent !important;
     border: none !important;
-}}
-
-.st-key-top_header_bar [data-testid="stElementContainer"] {{
-    margin: 0 !important;
+}
+.nav-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #f8fafc;
+    line-height: 1;
+}
+.nav-brand-ai {
+    color: #22d3ee;
+    text-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+}
+.st-key-nav_user_group {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.75rem !important;
     padding: 0 !important;
+    margin: 0 0 0 auto !important;
+    background: transparent !important;
     width: auto !important;
-}}
-
-/* Left brand wordmark */
-.nav-brand {{
+}
+.st-key-nav_user_group > div[data-testid="stHorizontalBlock"],
+.st-key-nav_user_group > div[data-testid="stVerticalBlock"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.75rem !important;
+    width: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.nav-user-profile {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    white-space: nowrap;
-    font-size: 1.02rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    color: #f8fafc;
-    text-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
-}}
-.nav-brand-dot {{
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #38bdf8, #0072ff);
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
-    display: inline-block;
-    flex-shrink: 0;
-}}
-
-/* Center text-only navigation links (zero radio dots / boxes) */
-.st-key-nav_links_group {{
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: clamp(0.45rem, 1.8vw, 1.65rem) !important;
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    margin: 0 auto !important;
-}}
-.st-key-nav_links_group > div[data-testid="stHorizontalBlock"],
-.st-key-nav_links_group > div[data-testid="stVerticalBlock"] {{
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: clamp(0.35rem, 1.5vw, 1.45rem) !important;
-    width: auto !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}}
-
-.st-key-nav_links_group button {{
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    color: #cbd5e1 !important;
-    font-size: 0.94rem !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.015em !important;
-    padding: 0.42rem 0.25rem !important;
-    min-height: 2.1rem !important;
-    height: auto !important;
-    width: auto !important;
-    white-space: nowrap !important;
-    position: relative !important;
-    transition: color 0.22s ease !important;
-}}
-.st-key-nav_links_group button::after {{
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    width: 0;
-    height: 2px;
-    opacity: 0;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #00c6ff, #38bdf8);
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
-    transition: width 0.24s ease, opacity 0.24s ease;
-}}
-.st-key-nav_links_group button:hover {{
-    color: #ffffff !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-}}
-.st-key-nav_links_group button:hover::after {{
-    width: 100%;
-    opacity: 0.55;
-}}
-.st-key-nav_links_group button:focus,
-.st-key-nav_links_group button:focus-visible {{
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-}}
-
-{active_btn_css}
-
-/* Right integrated profile & Logout cluster (no floating pill box) */
-.st-key-nav_user_group {{
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 0.65rem !important;
-    padding: 0 0 0 0.85rem !important;
-    margin: 0 0 0 auto !important;
-    border-left: 1px solid rgba(148, 163, 184, 0.22) !important;
-    background: transparent !important;
-    width: auto !important;
-}}
-.st-key-nav_user_group > div[data-testid="stHorizontalBlock"],
-.st-key-nav_user_group > div[data-testid="stVerticalBlock"] {{
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 0.65rem !important;
-    width: auto !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}}
-.nav-user-profile {{
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
     color: #e2e8f0;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-weight: 600;
     white-space: nowrap;
-    max-width: 170px;
-    margin: 0;
+    max-width: 210px;
+    padding-right: 0.75rem;
+    border-right: 1px solid rgba(56, 189, 248, 0.24);
     line-height: 1.2;
-}}
-.nav-user-icon {{
-    width: 24px;
-    height: 24px;
+}
+.nav-user-icon {
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    border: 1px solid rgba(56, 189, 248, 0.42);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     color: #7dd3fc;
-}}
-.nav-user-name {{
+}
+.nav-user-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 135px;
-}}
-
-.st-key-auth_logout_button button {{
-    background: rgba(15, 23, 42, 0.6) !important;
-    border: 1px solid rgba(148, 163, 184, 0.3) !important;
-    border-radius: 8px !important;
+    max-width: 165px;
+}
+.st-key-auth_logout_button {
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.st-key-auth_logout_button .stButton,
+.st-key-nav_user_group .stButton {
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+}
+.st-key-auth_logout_button button {
+    background: rgba(15, 23, 42, 0.68) !important;
+    border: 1px solid rgba(56, 189, 248, 0.38) !important;
+    border-radius: 999px !important;
     color: #e2e8f0 !important;
-    font-size: 0.8rem !important;
+    font-size: 0.82rem !important;
     font-weight: 600 !important;
     letter-spacing: 0.015em !important;
-    padding: 0.3rem 0.78rem !important;
-    min-height: 1.95rem !important;
-    height: 1.95rem !important;
+    padding: 0 1rem !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    margin: 0 !important;
     width: auto !important;
     white-space: nowrap !important;
     box-shadow: none !important;
-    transition: all 0.2s ease !important;
-}}
-.st-key-auth_logout_button button:hover {{
-    background: rgba(56, 189, 248, 0.14) !important;
-    border-color: rgba(56, 189, 248, 0.55) !important;
+    transition: all 0.22s ease !important;
+}
+.st-key-auth_logout_button button:hover {
+    background: rgba(14, 116, 144, 0.28) !important;
+    border-color: #22d3ee !important;
     color: #ffffff !important;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22) !important;
-}}
-
-/* Reserve space beneath fixed header on About, Features & Guidelines tabs */
-.block-container,
-[data-testid="stMainBlockContainer"] {{
-    padding-top: 4.8rem !important;
-}}
-
-@media (max-width: 860px) {{
-    .nav-brand-text {{
-        display: none;
-    }}
-    .nav-user-name {{
-        max-width: 88px;
-    }}
-    .st-key-nav_links_group button {{
-        font-size: 0.84rem !important;
-        padding: 0.35rem 0.15rem !important;
-    }}
-    .st-key-top_header_bar {{
-        height: 58px !important;
-        padding: 0 0.7rem !important;
-    }}
-}}
-@media (max-width: 600px) {{
-    .nav-user-name {{
-        display: none;
-    }}
-    .st-key-nav_user_group {{
-        padding-left: 0.45rem !important;
-        gap: 0.4rem !important;
-    }}
-}}
-</style>
-</div>""",
-        unsafe_allow_html=True,
-    )
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.28) !important;
+}
+@media (max-width: 640px) {
+    .nav-brand-text { display: none; }
+    .nav-user-name { max-width: 96px; }
+    .st-key-top_header_bar { height: 58px !important; padding: 0 0.8rem !important; }
+    .st-key-top_header_bar > div[data-testid="stVerticalBlock"] { height: 58px !important; }
+}
+"""
+    compact_nav_css = "\n".join(line.strip() for line in raw_nav_css.splitlines() if line.strip())
+    st.markdown(f"<style>\n{compact_nav_css}\n</style>\n<div id=\"unified-navbar-css\"></div>", unsafe_allow_html=True)
 
     with st.container(key="top_header_bar"):
-        col_brand, col_user = st.columns([5.5, 3.5], vertical_alignment="center")
+        col_brand, col_user = st.columns([5.5, 4.5], vertical_alignment="center")
         with col_brand:
             st.markdown(
-                '<div class="nav-brand"><span class="nav-brand-dot"></span>'
-                '<span class="nav-brand-text">InterviewSense <span style="color:#38bdf8;">AI</span></span></div>',
+                f'<div class="nav-brand">{_BRAND_LOGO_SVG}'
+                '<span class="nav-brand-text">InterviewSense <span class="nav-brand-ai">AI</span></span></div>',
                 unsafe_allow_html=True,
             )
-
         with col_user:
             if display_name is not None:
                 with st.container(key="nav_user_group"):
                     st.markdown(
                         '<div class="nav-user-profile" title="' + display_name + '">'
                         '<span class="nav-user-icon">'
-                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                         'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
                         '<circle cx="12" cy="8" r="4"></circle>'
                         '<path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg></span>'
@@ -395,260 +301,620 @@ def render_landing_page():
     _render_unified_navbar()
 
     if st.session_state.current_tab == "Home":
-        # HOME SECTION
-        st.markdown("""<div id="home-bg-injector">
-<style>
-/* Ensure containers stay transparent over the global background video */
-.stApp, [data-testid="stAppViewContainer"] {
-    color: white !important;
-}
-/* Force container backgrounds to be transparent on home */
-.block-container, .main, [data-testid="stHeader"] {
-    background: transparent !important;
-    background-color: transparent !important;
-}
-/* Collapse empty marker containers so they do not add unwanted vertical gap */
+        # Preserve the EXACT existing background video (#bg-video) behind all glassmorphism cards
+        raw_home_css = """
 div[data-testid="stElementContainer"]:has(#home-bg-injector) {
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
 }
-/* Subtle vignette scrim so hero typography stays sharp without hiding background artwork */
 #video-overlay {
-    background:
-        radial-gradient(circle at 50% 48%, rgba(2, 8, 23, 0.56) 0%, rgba(2, 8, 23, 0.68) 60%, rgba(2, 6, 23, 0.82) 100%) !important;
+    background: linear-gradient(180deg, rgba(2, 8, 24, 0.56) 0%, rgba(2, 8, 24, 0.64) 55%, rgba(2, 6, 20, 0.78) 100%) !important;
 }
-/* Full viewport layout for Home tab offset by fixed 62px top navbar */
-[data-testid="stMainBlockContainer"]:has(.st-key-home_hero),
-.block-container:has(.st-key-home_hero),
-section[data-testid="stMain"]:has(.st-key-home_hero) [data-testid="stMainBlockContainer"],
-body:has(.st-key-home_hero) [data-testid="stMainBlockContainer"],
-body:has(.st-key-home_hero) .block-container,
-body:has(#home-bg-injector) [data-testid="stMainBlockContainer"],
-body:has(#home-bg-injector) .block-container {
-    padding-top: 62px !important;
-    padding-bottom: 1rem !important;
-    padding-left: 1.5rem !important;
-    padding-right: 1.5rem !important;
-    min-height: 100vh !important;
-    min-height: 100dvh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
-    box-sizing: border-box !important;
-}
-/* Parent vertical block on Home stretches and centers content without gap */
-[data-testid="stMainBlockContainer"]:has(.st-key-home_hero) > div[data-testid="stVerticalBlock"],
-.block-container:has(.st-key-home_hero) > div[data-testid="stVerticalBlock"],
-body:has(#home-bg-injector) [data-testid="stMainBlockContainer"] > div[data-testid="stVerticalBlock"],
-body:has(#home-bg-injector) .block-container > div[data-testid="stVerticalBlock"] {
-    gap: 0 !important;
-    flex: 1 1 auto !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
+.block-container,
+[data-testid="stMainBlockContainer"] {
+    max-width: 1240px !important;
     width: 100% !important;
-}
-/* Homepage Hero Centered Flex Container */
-div[data-testid="stLayoutWrapper"]:has(.st-key-home_hero),
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-home_hero),
-.st-key-home_hero {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
-    width: 100% !important;
+    padding: 86px clamp(1.1rem, 3vw, 2.2rem) 2.5rem clamp(1.1rem, 3vw, 2.2rem) !important;
     margin: 0 auto !important;
+    background: transparent !important;
+    animation: none !important;
     box-sizing: border-box !important;
 }
-.st-key-home_hero {
-    max-width: 780px !important;
-    min-height: calc(100vh - 78px) !important;
-    min-height: calc(100dvh - 78px) !important;
-    gap: 0.4rem !important;
-    padding: 1.5rem 1.2rem !important;
-}
-.st-key-home_hero > div[data-testid="stElementContainer"] {
-    width: 100% !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
+.st-key-ph_actions_row div[data-testid="stHorizontalBlock"],
+.st-key-ph_welcome_row div[data-testid="stHorizontalBlock"],
+.st-key-ph_recent_head div[data-testid="stHorizontalBlock"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
     margin: 0 !important;
 }
-.st-key-home_hero > div[data-testid="stElementContainer"] > div {
-    width: 100% !important;
-    text-align: center !important;
+.st-key-ph_welcome_row {
+    margin-bottom: 1.45rem !important;
 }
-
-/* Polished Hero Typography Hierarchy */
-.hero-eyebrow {
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #38bdf8;
-    text-align: center;
-    margin-bottom: 0.55rem;
-    text-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+.ph-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.34rem 0.92rem;
+    border-radius: 999px;
+    background: rgba(16, 26, 62, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.14);
+    color: #bae6fd;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.85rem;
 }
-.hero-title {
-    font-size: clamp(2.4rem, 5vw, 3.65rem);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.08;
-    text-align: center;
-    color: #ffffff;
-    background: linear-gradient(180deg, #ffffff 35%, #bae6fd 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 22px rgba(0, 198, 255, 0.28));
-    margin: 0 0 0.65rem 0;
+.ph-welcome-title {
+    font-size: clamp(2.15rem, 4.1vw, 3.2rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.025em !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 0.6rem 0 !important;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45) !important;
 }
-.hero-subtitle {
-    font-size: clamp(1.12rem, 2.2vw, 1.42rem);
-    font-weight: 500;
-    color: #e2e8f0;
-    text-align: center;
-    letter-spacing: 0.01em;
-    margin: 0 0 0.9rem 0;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+.ph-welcome-title > span[id] {
+    color: #ffffff !important;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45) !important;
 }
-.hero-desc {
-    font-size: 1rem;
-    line-height: 1.68;
-    color: #cbd5e1;
-    text-align: center;
-    max-width: 590px;
-    margin: 0 auto 1.35rem auto;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+.ph-welcome-title > span[id] > span,
+.ph-welcome-name {
+    color: #22d3ee !important;
+    text-shadow: 0 0 24px rgba(34, 211, 238, 0.48) !important;
 }
-.hero-divider {
-    width: 110px;
-    height: 2px;
-    margin: 0 auto 1.55rem auto;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+.ph-welcome-sub {
+    font-size: 1.04rem !important;
+    line-height: 1.62 !important;
+    color: #dce7f5 !important;
+    text-align: left !important;
+    max-width: 580px !important;
+    margin: 0 !important;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55) !important;
 }
-
-/* Balanced Action Button Row */
-.st-key-hero_cta_row {
-    width: 100% !important;
-    max-width: 560px !important;
-    margin: 0 auto !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
+.st-key-ph_actions_row {
+    margin-bottom: 1.8rem !important;
 }
-.st-key-hero_cta_row div[data-testid="stHorizontalBlock"],
-.st-key-hero_cta_row div[data-testid="stColumns"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    gap: 0.9rem !important;
+.st-key-ph_actions_row > div[data-testid="stHorizontalBlock"] {
+    gap: 1.3rem !important;
     align-items: stretch !important;
 }
-.st-key-hero_cta_row [data-testid="stColumn"],
-.st-key-hero_cta_row div[data-testid="column"] {
-    padding: 0 !important;
-    background: transparent !important;
-    border: none !important;
+.st-key-ph_actions_row [data-testid="stColumn"] {
+    display: flex !important;
+    flex-direction: column !important;
 }
-
-/* Primary CTA: Start Interview */
-.st-key-hero_start_wrap button,
-[data-testid="baseButton-primary"],
-[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(90deg, #00c6ff 0%, #0072ff 100%) !important;
-    border: 1px solid rgba(125, 211, 252, 0.35) !important;
-    box-shadow: 0 6px 24px rgba(0, 148, 255, 0.38) !important;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
-    border-radius: 12px !important;
-    font-weight: 700 !important;
-    font-size: 0.98rem !important;
-    letter-spacing: 0.015em !important;
-    color: #ffffff !important;
-    min-height: 50px !important;
-    height: 50px !important;
+.st-key-ph_card_start,
+.st-key-ph_card_dash {
+    height: 100% !important;
+    min-height: 238px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 1rem !important;
+    padding: 1.65rem 1.75rem 1.55rem 1.75rem !important;
+    border-radius: 18px !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease !important;
 }
-.st-key-hero_start_wrap button:hover,
-[data-testid="baseButton-primary"]:hover,
-[data-testid="stBaseButton-primary"]:hover {
-    transform: translateY(-2px) !important;
-    filter: brightness(1.07) !important;
-    box-shadow: 0 10px 30px rgba(0, 180, 255, 0.55) !important;
+.st-key-ph_card_start {
+    background: linear-gradient(150deg, rgba(10, 32, 74, 0.82) 0%, rgba(4, 16, 40, 0.86) 100%) !important;
+    border: 1px solid rgba(34, 211, 238, 0.44) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(6, 182, 212, 0.14), inset 0 1px 0 rgba(186, 230, 253, 0.18) !important;
 }
-
-/* Secondary CTA: Personal Progress Dashboard (custom glassmorphic cyan-navy button) */
-.st-key-hero_dashboard_wrap button {
-    background: rgba(11, 20, 40, 0.72) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    border: 1px solid rgba(56, 189, 248, 0.45) !important;
-    border-radius: 12px !important;
-    color: #e0f2fe !important;
-    font-weight: 600 !important;
+.st-key-ph_card_start:hover {
+    transform: translateY(-4px) !important;
+    border-color: rgba(34, 211, 238, 0.88) !important;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(6, 182, 212, 0.28), inset 0 1px 0 rgba(186, 230, 253, 0.26) !important;
+}
+.st-key-ph_card_dash {
+    background: linear-gradient(150deg, rgba(22, 22, 68, 0.82) 0%, rgba(6, 14, 38, 0.86) 100%) !important;
+    border: 1px solid rgba(129, 140, 248, 0.46) !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(196, 181, 253, 0.16) !important;
+}
+.st-key-ph_card_dash:hover {
+    transform: translateY(-4px) !important;
+    border-color: rgba(167, 139, 250, 0.9) !important;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 32px rgba(139, 92, 246, 0.28), inset 0 1px 0 rgba(221, 214, 254, 0.24) !important;
+}
+.ph-action-head {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.7rem;
+}
+.ph-action-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
+}
+.ph-action-icon-purple {
+    background: rgba(139, 92, 246, 0.16);
+    border-color: rgba(167, 139, 250, 0.46);
+    filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.36));
+}
+.ph-action-title {
+    color: #ffffff;
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.22;
+    margin: 0;
+    text-align: left;
+}
+.ph-action-desc {
+    color: #cbd5e1 !important;
     font-size: 0.94rem !important;
-    letter-spacing: 0.01em !important;
-    min-height: 50px !important;
-    height: 50px !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
-    transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, color 0.22s ease !important;
+    line-height: 1.58 !important;
+    margin: 0 !important;
+    text-align: left !important;
 }
-.st-key-hero_dashboard_wrap button:hover {
-    background: rgba(14, 116, 144, 0.28) !important;
-    border-color: #38bdf8 !important;
+.st-key-ph_card_start .stButton,
+.st-key-ph_card_dash .stButton {
+    margin: 0 !important;
+    width: 100% !important;
+}
+.st-key-ph_card_start button,
+.st-key-ph_empty_cta button {
+    background: linear-gradient(110deg, #2563EB 0%, #06B6D4 100%) !important;
+    border: none !important;
+    border-radius: 12px !important;
     color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 0.96rem !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: 0 8px 24px rgba(6, 182, 212, 0.36) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
+}
+.st-key-ph_card_start button:hover,
+.st-key-ph_empty_cta button:hover {
+    filter: brightness(1.08) !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+    box-shadow: 0 12px 30px rgba(6, 182, 212, 0.52) !important;
 }
-.st-key-hero_dashboard_wrap button:active,
-.st-key-hero_start_wrap button:active {
-    transform: translateY(0) !important;
+.st-key-ph_card_dash button {
+    background: linear-gradient(110deg, rgba(79, 70, 229, 0.9) 0%, rgba(14, 165, 233, 0.92) 100%) !important;
+    border: 1px solid rgba(196, 181, 253, 0.32) !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 0.96rem !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.34) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
 }
-
-@media (max-width: 640px) {
-    .st-key-hero_cta_row div[data-testid="stHorizontalBlock"] {
-        flex-direction: column !important;
+.st-key-ph_card_dash button:hover {
+    filter: brightness(1.08) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(139, 92, 246, 0.5) !important;
+}
+.ph-sec-heading {
+    font-size: 1.32rem !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 0.85rem 0 !important;
+    letter-spacing: -0.01em !important;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45) !important;
+}
+.ph-sec-heading > span[id] {
+    color: #ffffff !important;
+}
+.ph-sec-heading > span[id] > span {
+    color: #22d3ee !important;
+}
+.ph-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.05rem;
+    margin-bottom: 0.6rem;
+}
+.ph-stat-card {
+    background: linear-gradient(155deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 16px;
+    padding: 1.2rem 1.3rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    text-align: left;
+}
+.ph-stat-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.78);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.22);
+}
+.ph-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+}
+.ph-stat-label {
+    color: #cbd5e1;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+.ph-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.ph-stat-value {
+    color: #ffffff;
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+.ph-stat-note {
+    color: #94a3b8;
+    font-size: 0.82rem;
+    margin: 0.25rem 0 1.45rem 0;
+    text-align: left;
+}
+.st-key-ph_recent_head {
+    margin-top: 0.65rem !important;
+    margin-bottom: 0.75rem !important;
+}
+.st-key-ph_view_all_wrap {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    width: 100% !important;
+}
+.st-key-ph_view_all_wrap [data-testid="stElementContainer"],
+.st-key-ph_view_all_wrap .stButton {
+    width: auto !important;
+    margin: 0 0 0 auto !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+}
+.st-key-ph_view_all_wrap button {
+    background: rgba(8, 22, 54, 0.74) !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
+    border-radius: 999px !important;
+    color: #e0f2fe !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 1.2rem !important;
+    margin: 0 0 0 auto !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    transition: all 0.22s ease !important;
+}
+.st-key-ph_view_all_wrap button:hover {
+    background: rgba(14, 116, 144, 0.3) !important;
+    border-color: #22d3ee !important;
+    color: #ffffff !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.25) !important;
+}
+.ph-recent-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.05rem;
+    margin-bottom: 1.65rem;
+}
+.ph-recent-card {
+    background: linear-gradient(155deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 16px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+.ph-recent-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.78);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.22);
+}
+.ph-rec-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.ph-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.ph-type-hr {
+    background: rgba(14, 165, 233, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #7dd3fc;
+}
+.ph-type-tech {
+    background: rgba(99, 102, 241, 0.22);
+    border: 1px solid rgba(129, 140, 248, 0.5);
+    color: #c4b5fd;
+}
+.ph-rec-score {
+    color: #22d3ee;
+    font-size: 1rem;
+    font-weight: 800;
+}
+.ph-rec-date {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+.ph-rec-summary {
+    color: #dce7f5;
+    font-size: 0.85rem;
+    line-height: 1.48;
+    margin: 0;
+}
+.st-key-ph_empty_box {
+    background: linear-gradient(150deg, rgba(8, 22, 54, 0.82) 0%, rgba(4, 14, 34, 0.86) 100%) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px dashed rgba(56, 189, 248, 0.44) !important;
+    border-radius: 16px !important;
+    padding: 1.9rem 1.8rem !important;
+    margin-bottom: 1.65rem !important;
+    text-align: center !important;
+    align-items: center !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36) !important;
+}
+.ph-empty-title {
+    color: #ffffff !important;
+    font-size: 1.24rem !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    width: 100% !important;
+    margin: 0 0 0.35rem 0 !important;
+}
+.ph-empty-sub {
+    color: #cbd5e1 !important;
+    font-size: 0.94rem !important;
+    margin: 0 auto 1rem auto !important;
+    max-width: 520px !important;
+    text-align: center !important;
+}
+.st-key-ph_empty_cta {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+.st-key-ph_empty_cta .stButton {
+    display: flex !important;
+    justify-content: center !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+}
+.st-key-ph_empty_cta button {
+    width: auto !important;
+    min-width: 220px !important;
+    padding: 0 2rem !important;
+    margin: 0 auto !important;
+}
+.ph-motiv-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.15rem;
+    padding: 1.55rem 2rem;
+    border-radius: 20px;
+    background: linear-gradient(120deg, rgba(10, 30, 72, 0.84) 0%, rgba(6, 18, 46, 0.84) 55%, rgba(14, 48, 92, 0.78) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(56, 189, 248, 0.44);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 0 28px rgba(6, 182, 212, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.18);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    margin-bottom: 0.5rem;
+}
+.ph-motiv-banner:hover {
+    transform: translateY(-2px);
+    border-color: rgba(34, 211, 238, 0.82);
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48), 0 0 34px rgba(6, 182, 212, 0.26);
+}
+.ph-motiv-icon {
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+.ph-motiv-title {
+    color: #ffffff;
+    font-size: clamp(1.22rem, 2.1vw, 1.55rem);
+    font-weight: 800;
+    margin: 0 0 0.22rem 0;
+    text-align: left;
+}
+.ph-motiv-sub {
+    color: #cbd5e1 !important;
+    font-size: 0.94rem !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+@media (max-width: 980px) {
+    .ph-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ph-recent-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+    .ph-stats-grid { grid-template-columns: 1fr; }
+    .ph-motiv-banner { flex-direction: column; text-align: center; }
+    .ph-motiv-title, .ph-motiv-sub { text-align: center !important; }
+    .st-key-ph_view_all_wrap, .st-key-ph_view_all_wrap .stButton { justify-content: flex-start !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .st-key-ph_card_start, .st-key-ph_card_dash, .ph-stat-card, .ph-recent-card, .ph-motiv-banner, .st-key-ph_card_start button, .st-key-ph_card_dash button {
+        transition: none !important;
+        transform: none !important;
     }
 }
-</style>
-</div>""", unsafe_allow_html=True)
+"""
+        compact_home_css = "\n".join(line.strip() for line in raw_home_css.splitlines() if line.strip())
+        st.markdown(f"<style>\n{compact_home_css}\n</style>\n<div id=\"home-bg-injector\"></div>", unsafe_allow_html=True)
 
-        with st.container(key="home_hero"):
-            st.markdown(
-                """
-                <div class="hero-eyebrow">AI-Powered Interview Studio</div>
-                <h1 class="hero-title">InterviewSense AI</h1>
-                <div class="hero-subtitle">Real-Time Interview Performance Analyzer</div>
-                <p class="hero-desc">
-                    Simulate realistic HR and Technical interviews with live webcam and speech analysis,
-                    structured performance evaluations, and personal progress tracking.
-                </p>
-                <div class="hero-divider"></div>
-                """,
-                unsafe_allow_html=True,
+        # Pull REAL user data exclusively via existing Phase 3/4/5 services
+        current_user = get_current_user()
+        raw_user_name = (current_user.get("name") or current_user.get("email") or "User") if current_user else "User"
+        safe_user_name = html.escape(str(raw_user_name).strip() or "User")
+        completed_sessions = get_completed_user_sessions()
+        stats = calculate_overall_statistics(completed_sessions)
+        recent_sessions = list(reversed(completed_sessions))[:3]
+
+        # 1. PERSONALIZED WELCOME SECTION (balanced 2-column letting background video breathe on right)
+        with st.container(key="ph_welcome_row"):
+            col_welcome, _ = st.columns([1.45, 0.85], vertical_alignment="center")
+            with col_welcome:
+                st.markdown(
+                    f"""<div class="ph-pill"><span>✨ Personal Interview Workspace</span></div>
+<h1 class="ph-welcome-title">Welcome back, <span>{safe_user_name}!</span></h1>
+<p class="ph-welcome-sub">Your next great interview starts here. Practise, analyse your performance, and keep improving.</p>""",
+                    unsafe_allow_html=True,
+                )
+
+        # 2. MAIN ACTION CARDS
+        with st.container(key="ph_actions_row"):
+            col_start, col_dash = st.columns(2, gap="large", vertical_alignment="center")
+            with col_start:
+                with st.container(key="ph_card_start"):
+                    st.markdown(
+                        f"""<div class="ph-action-head"><div class="ph-action-icon">{_PH_START_ICON}</div><h2 class="ph-action-title">Start Interview</h2></div>
+<p class="ph-action-desc">Practise HR and Technical interviews in an interactive environment and improve your interview skills with detailed feedback.</p>""",
+                        unsafe_allow_html=True,
+                    )
+                    if st.button("Start Practising →", key="btn_hero_start_interview", type="primary", width="stretch"):
+                        st.session_state.current_page = 'mode_selection'
+                        scroll_to_top()
+                        st.rerun()
+            with col_dash:
+                with st.container(key="ph_card_dash"):
+                    st.markdown(
+                        f"""<div class="ph-action-head"><div class="ph-action-icon ph-action-icon-purple">{_PH_DASH_ICON}</div><h2 class="ph-action-title">Personal Progress Dashboard</h2></div>
+<p class="ph-action-desc">Explore your interview history, track score trends, compare previous attempts, and discover areas for improvement.</p>""",
+                        unsafe_allow_html=True,
+                    )
+                    if st.button("View My Progress →", key="btn_open_progress_dashboard", type="secondary", width="stretch"):
+                        st.session_state.current_page = 'progress_dashboard'
+                        scroll_to_top()
+                        st.rerun()
+
+        # 3. YOUR PERFORMANCE AT A GLANCE (live SQLite stats via Phase 5 service)
+        avg_val = stats.get("average_score")
+        avg_display = f"{avg_val:.1f}/100" if avg_val is not None else "N/A"
+        stats_cards_html = "".join(
+            f'<div class="ph-stat-card">'
+            f'<div class="ph-stat-top"><span class="ph-stat-label">{label}</span><span class="ph-stat-icon">{icon}</span></div>'
+            f'<div class="ph-stat-value">{value}</div>'
+            f'</div>'
+            for label, value, icon in (
+                ("Completed Interviews", stats["total_completed"], _PH_STAT_ICONS[0]),
+                ("HR Interviews", stats["hr_count"], _PH_STAT_ICONS[1]),
+                ("Technical Interviews", stats["technical_count"], _PH_STAT_ICONS[2]),
+                ("Average Score", avg_display, _PH_STAT_ICONS[3]),
             )
+        )
+        stat_note = (
+            "Your interview journey starts here!"
+            if stats["total_completed"] == 0
+            else f"Based on {stats['scored_count']} scored completed interview(s). NULL scores and incomplete sessions are excluded."
+        )
+        st.markdown(
+            f"""<h2 class="ph-sec-heading">Your Performance <span>at a Glance</span></h2>
+<div class="ph-stats-grid">{stats_cards_html}</div>
+<div class="ph-stat-note">{stat_note}</div>""",
+            unsafe_allow_html=True,
+        )
 
-            with st.container(key="hero_cta_row"):
-                col_start, col_dash = st.columns(2, vertical_alignment="center")
-                with col_start:
-                    with st.container(key="hero_start_wrap"):
-                        if st.button("Start Interview", key="btn_hero_start_interview", type="primary", width="stretch"):
-                            st.session_state.current_page = 'mode_selection'
-                            scroll_to_top()
-                            st.rerun()
-                with col_dash:
-                    with st.container(key="hero_dashboard_wrap"):
-                        if st.button("📊 Progress Dashboard", key="btn_open_progress_dashboard", type="secondary", width="stretch"):
-                            st.session_state.current_page = 'progress_dashboard'
-                            scroll_to_top()
-                            st.rerun()
+        # 4. RECENT INTERVIEW ACTIVITY (3 newest completed records)
+        with st.container(key="ph_recent_head"):
+            col_rh, col_ra = st.columns([3.2, 1.3], vertical_alignment="center")
+            with col_rh:
+                st.markdown('<h2 class="ph-sec-heading" style="margin:0 !important;">Recent Interview <span>Activity</span></h2>', unsafe_allow_html=True)
+            with col_ra:
+                with st.container(key="ph_view_all_wrap"):
+                    if st.button("View All History →", key="btn_view_all_history", type="secondary"):
+                        st.session_state.current_page = 'progress_dashboard'
+                        scroll_to_top()
+                        st.rerun()
+
+        if recent_sessions:
+            rec_cards = []
+            for s in recent_sessions:
+                itype = str(s.get("interview_type") or "Interview")
+                badge_cls = "ph-type-hr" if itype == "HR" else "ph-type-tech"
+                date_str = html.escape(_format_display_date(s.get("interview_date")))
+                raw_score = s.get("total_score")
+                score_str = (
+                    f"{float(raw_score):.1f}/100"
+                    if raw_score is not None and not isinstance(raw_score, bool) and isinstance(raw_score, (int, float))
+                    else "N/A"
+                )
+                summary_str = _format_summary_snippet(s.get("feedback_summary"))
+                rec_cards.append(
+                    f'<div class="ph-recent-card">'
+                    f'<div class="ph-rec-top"><span class="ph-type-badge {badge_cls}">{html.escape(itype)}</span><span class="ph-rec-score">{score_str}</span></div>'
+                    f'<div class="ph-rec-date">{date_str}</div>'
+                    f'<p class="ph-rec-summary">{summary_str}</p>'
+                    f'</div>'
+                )
+            st.markdown(f'<div class="ph-recent-grid">{"".join(rec_cards)}</div>', unsafe_allow_html=True)
+        else:
+            with st.container(key="ph_empty_box"):
+                st.markdown(
+                    """<div class="ph-empty-title">No interviews yet</div>
+<p class="ph-empty-sub">Your first interview is waiting for you. Start practising and your recent activity will appear here.</p>""",
+                    unsafe_allow_html=True,
+                )
+                with st.container(key="ph_empty_cta"):
+                    if st.button("Start Interview →", key="btn_empty_start_interview", type="primary"):
+                        st.session_state.current_page = 'mode_selection'
+                        scroll_to_top()
+                        st.rerun()
+
+        # 5. MOTIVATIONAL BANNER
+        st.markdown(
+            f"""<div class="ph-motiv-banner">
+<div class="ph-motiv-icon">{_PH_MOTIV_ICON}</div>
+<div>
+<div class="ph-motiv-title">Every Interview Makes You Better.</div>
+<p class="ph-motiv-sub">Practise consistently. Learn from feedback. Grow with every attempt.</p>
+</div>
+</div>""",
+            unsafe_allow_html=True,
+        )
 
     elif st.session_state.current_tab == "About":
         # CSS specific to the About tab to turn st.columns into distinct glass cards
