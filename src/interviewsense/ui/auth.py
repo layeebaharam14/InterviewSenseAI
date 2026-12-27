@@ -156,7 +156,7 @@ def render_login_page() -> None:
             submitted = st.form_submit_button(
                 "Log In",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
 
         if submitted:
@@ -238,7 +238,7 @@ def render_register_page() -> None:
             submitted = st.form_submit_button(
                 "Register",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
 
         if submitted:

@@ -168,7 +168,7 @@ def _render_trend_chart(rows: list[dict[str, Any]], title: str, color: str, show
         .configure_view(strokeWidth=0, fill="rgba(11,17,32,0.55)")
         .configure(background="transparent")
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
 
 def _render_attempt_card(title: str, comp: dict[str, Any], accent: str) -> None:
@@ -236,7 +236,7 @@ def render_progress_dashboard_page() -> None:
     with col_title:
         st.title("📊 Personal Progress Dashboard")
     with col_action:
-        if st.button("🎯 New Interview", key="pd_start_interview", type="primary", use_container_width=True):
+        if st.button("🎯 New Interview", key="pd_start_interview", type="primary", width="stretch"):
             st.session_state.current_page = "mode_selection"
             scroll_to_top()
             st.rerun()
@@ -265,7 +265,7 @@ def render_progress_dashboard_page() -> None:
         )
         c1, c2, c3 = st.columns([1.2, 1.6, 1.2])
         with c2:
-            if st.button("Start Your First Interview", key="pd_empty_start", type="primary", use_container_width=True):
+            if st.button("Start Your First Interview", key="pd_empty_start", type="primary", width="stretch"):
                 st.session_state.current_page = "mode_selection"
                 scroll_to_top()
                 st.rerun()
@@ -341,7 +341,7 @@ def render_progress_dashboard_page() -> None:
                 .configure_view(strokeWidth=0, fill="rgba(11,17,32,0.55)")
                 .configure(background="transparent")
             )
-            st.altair_chart(cnt_chart, use_container_width=True)
+            st.altair_chart(cnt_chart, width="stretch")
 
         with c_right:
             dist_df = pd.DataFrame(charts["score_distribution"])
@@ -360,7 +360,7 @@ def render_progress_dashboard_page() -> None:
                     .configure_view(strokeWidth=0, fill="rgba(11,17,32,0.55)")
                     .configure(background="transparent")
                 )
-                st.altair_chart(dist_chart, use_container_width=True)
+                st.altair_chart(dist_chart, width="stretch")
 
     st.write("---")
 
@@ -414,7 +414,7 @@ def render_progress_dashboard_page() -> None:
             .configure_view(strokeWidth=0, fill="rgba(11,17,32,0.55)")
             .configure(background="transparent")
         )
-        st.altair_chart(comp_chart, use_container_width=True)
+        st.altair_chart(comp_chart, width="stretch")
     else:
         st.info(
             "Insufficient data for a side-by-side HR vs Technical score comparison. "
@@ -502,7 +502,7 @@ def render_progress_dashboard_page() -> None:
                 "Feedback Summary": summary_text or "—",
             }
         )
-    st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(table_rows), width="stretch", hide_index=True)
 
     st.markdown("#### Inspect an Individual Interview")
     session_options = {

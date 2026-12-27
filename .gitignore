@@ -17,3 +17,5 @@ Thumbs.db
 *.db-wal
 *.sqlite
 *.sqlite3
+backups/
+*.zip

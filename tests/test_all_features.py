@@ -72,10 +72,12 @@ def test_full_pipeline():
     assert _os.path.isdir("src/interviewsense/services"), "services subpackage missing"
     assert _os.path.isdir("src/interviewsense/reports"), "reports subpackage missing"
     assert _os.path.isdir("src/interviewsense/utils"), "utils subpackage missing"
-    # Check slim app.py is actually slim
+    assert _os.path.isdir("src/interviewsense/database"), "database subpackage missing"
+    assert _os.path.isdir("src/interviewsense/auth"), "auth subpackage missing"
+    # Check slim app.py dispatcher remains compact after Phases 2-5 integration
     with open("app.py", "r", encoding="utf-8") as _f:
         slim_lines = _f.readlines()
-    assert len(slim_lines) < 120, f"app.py should be slim, got {len(slim_lines)} lines"
+    assert len(slim_lines) < 160, f"app.py should stay a slim dispatcher, got {len(slim_lines)} lines"
     # Check camera sleep is in technical_interview ui module
     ti_path = _os.path.join("src", "interviewsense", "ui", "technical_interview.py")
     with open(ti_path, "r", encoding="utf-8") as _f:
