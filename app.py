@@ -90,8 +90,9 @@ def main():
         st.session_state['_last_nav_position'] = nav_key
         scroll_to_top()
 
-    # Floating account badge & Logout button on protected pages for authenticated users
-    if authed and current_page not in ('login', 'register'):
+    # Floating account badge & Logout button on non-landing protected pages
+    # (The landing/Home page integrates Profile & Logout directly into its top navigation bar.)
+    if authed and current_page not in ('login', 'register', 'landing'):
         render_account_bar()
 
     # Page Container: Dedicated container ensuring clean DOM replacement between pages

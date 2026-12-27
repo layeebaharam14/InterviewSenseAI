@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 import streamlit.components.v1 as components
 import cv2
@@ -8,6 +9,7 @@ import re
 import uuid
 from datetime import datetime
 
+from src.interviewsense.auth import get_current_user, logout_user_session
 from src.interviewsense.utils.styling import scroll_to_top, apply_css, speak_question
 from src.interviewsense.analysis.video_analysis import (
     aggregate_video_analysis,
@@ -47,23 +49,366 @@ from src.interviewsense.core.app_helpers import (
 )
 
 
+def _render_unified_navbar() -> None:
+    """Render a clean, radio-free horizontal header with integrated profile & Logout."""
+    active_tab = st.session_state.get("current_tab", "Home")
+    if active_tab not in ("Home", "About", "Features", "Guidelines"):
+        active_tab = "Home"
+        st.session_state.current_tab = "Home"
+
+    user = get_current_user()
+    display_name = (
+        html.escape(str(user.get("name") or user.get("email") or "User"))
+        if user is not None
+        else None
+    )
+
+    active_btn_css = f"""
+    .st-key-nav_tab_{active_tab} button {{
+        color: #38bdf8 !important;
+        font-weight: 700 !important;
+    }}
+    .st-key-nav_tab_{active_tab} button::after {{
+        width: 100% !important;
+        opacity: 1 !important;
+    }}
+    """
+
+    st.markdown(
+        f"""<div id="unified-navbar-css">
+<style>
+div[data-testid="stElementContainer"]:has(#unified-navbar-css),
+div[data-testid="stElementContainer"]:has(#top-anchor),
+div[data-testid="stElementContainer"]:has(#landing-page-marker) {{
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}}
+
+/* Single unified fixed top navigation bar */
+.st-key-top_header_bar {{
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 62px !important;
+    z-index: 1000000 !important;
+    background: rgba(2, 8, 23, 0.72) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16) !important;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.32) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 clamp(0.85rem, 2.5vw, 2.2rem) !important;
+    box-sizing: border-box !important;
+}}
+
+.st-key-top_header_bar > div[data-testid="stVerticalBlock"],
+.st-key-top_header_bar div[data-testid="stHorizontalBlock"],
+.st-key-top_header_bar div[data-testid="stColumns"] {{
+    width: 100% !important;
+    max-width: 1360px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+}}
+
+.st-key-top_header_bar [data-testid="stColumn"],
+.st-key-top_header_bar div[data-testid="column"] {{
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}}
+
+.st-key-top_header_bar [data-testid="stElementContainer"] {{
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+}}
+
+/* Left brand wordmark */
+.nav-brand {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #f8fafc;
+    text-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+}}
+.nav-brand-dot {{
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #0072ff);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+    display: inline-block;
+    flex-shrink: 0;
+}}
+
+/* Center text-only navigation links (zero radio dots / boxes) */
+.st-key-nav_links_group {{
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(0.45rem, 1.8vw, 1.65rem) !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+}}
+.st-key-nav_links_group > div[data-testid="stHorizontalBlock"],
+.st-key-nav_links_group > div[data-testid="stVerticalBlock"] {{
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(0.35rem, 1.5vw, 1.45rem) !important;
+    width: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}}
+
+.st-key-nav_links_group button {{
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #cbd5e1 !important;
+    font-size: 0.94rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.015em !important;
+    padding: 0.42rem 0.25rem !important;
+    min-height: 2.1rem !important;
+    height: auto !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    position: relative !important;
+    transition: color 0.22s ease !important;
+}}
+.st-key-nav_links_group button::after {{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 0;
+    height: 2px;
+    opacity: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #00c6ff, #38bdf8);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    transition: width 0.24s ease, opacity 0.24s ease;
+}}
+.st-key-nav_links_group button:hover {{
+    color: #ffffff !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}}
+.st-key-nav_links_group button:hover::after {{
+    width: 100%;
+    opacity: 0.55;
+}}
+.st-key-nav_links_group button:focus,
+.st-key-nav_links_group button:focus-visible {{
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}}
+
+{active_btn_css}
+
+/* Right integrated profile & Logout cluster (no floating pill box) */
+.st-key-nav_user_group {{
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.65rem !important;
+    padding: 0 0 0 0.85rem !important;
+    margin: 0 0 0 auto !important;
+    border-left: 1px solid rgba(148, 163, 184, 0.22) !important;
+    background: transparent !important;
+    width: auto !important;
+}}
+.st-key-nav_user_group > div[data-testid="stHorizontalBlock"],
+.st-key-nav_user_group > div[data-testid="stVerticalBlock"] {{
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.65rem !important;
+    width: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}}
+.nav-user-profile {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #e2e8f0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 170px;
+    margin: 0;
+    line-height: 1.2;
+}}
+.nav-user-icon {{
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #7dd3fc;
+}}
+.nav-user-name {{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 135px;
+}}
+
+.st-key-auth_logout_button button {{
+    background: rgba(15, 23, 42, 0.6) !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    border-radius: 8px !important;
+    color: #e2e8f0 !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.015em !important;
+    padding: 0.3rem 0.78rem !important;
+    min-height: 1.95rem !important;
+    height: 1.95rem !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+}}
+.st-key-auth_logout_button button:hover {{
+    background: rgba(56, 189, 248, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.55) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22) !important;
+}}
+
+/* Reserve space beneath fixed header on About, Features & Guidelines tabs */
+.block-container,
+[data-testid="stMainBlockContainer"] {{
+    padding-top: 4.8rem !important;
+}}
+
+@media (max-width: 860px) {{
+    .nav-brand-text {{
+        display: none;
+    }}
+    .nav-user-name {{
+        max-width: 88px;
+    }}
+    .st-key-nav_links_group button {{
+        font-size: 0.84rem !important;
+        padding: 0.35rem 0.15rem !important;
+    }}
+    .st-key-top_header_bar {{
+        height: 58px !important;
+        padding: 0 0.7rem !important;
+    }}
+}}
+@media (max-width: 600px) {{
+    .nav-user-name {{
+        display: none;
+    }}
+    .st-key-nav_user_group {{
+        padding-left: 0.45rem !important;
+        gap: 0.4rem !important;
+    }}
+}}
+</style>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    with st.container(key="top_header_bar"):
+        col_brand, col_nav, col_user = st.columns([2.1, 4.4, 2.5], vertical_alignment="center")
+        with col_brand:
+            st.markdown(
+                '<div class="nav-brand"><span class="nav-brand-dot"></span>'
+                '<span class="nav-brand-text">InterviewSense AI</span></div>',
+                unsafe_allow_html=True,
+            )
+
+        with col_nav:
+            with st.container(key="nav_links_group"):
+                nav_cols = st.columns(4, vertical_alignment="center")
+                for col, tab_name in zip(nav_cols, ("Home", "About", "Features", "Guidelines")):
+                    with col:
+                        with st.container(key=f"nav_tab_{tab_name}"):
+                            if st.button(tab_name, key=f"btn_nav_{tab_name.lower()}", type="secondary"):
+                                if st.session_state.get("current_tab") != tab_name:
+                                    st.session_state.current_tab = tab_name
+                                    scroll_to_top()
+                                    st.rerun()
+
+        with col_user:
+            if display_name is not None:
+                with st.container(key="nav_user_group"):
+                    st.markdown(
+                        '<div class="nav-user-profile" title="' + display_name + '">'
+                        '<span class="nav-user-icon">'
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                        'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+                        '<circle cx="12" cy="8" r="4"></circle>'
+                        '<path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg></span>'
+                        f'<span class="nav-user-name">{display_name}</span></div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button("Logout", key="auth_logout_button", type="secondary"):
+                        logout_user_session()
+                        scroll_to_top()
+                        st.rerun()
+
+
 def render_landing_page():
     st.markdown('<div id="top-anchor"></div><div id="landing-page-marker"></div>', unsafe_allow_html=True)
     scroll_to_top()
-    # Inject Top Navigation Bar using Streamlit Radio
-    st.radio(
-        "Navigation",
-        ["Home", "About", "Features", "Guidelines"],
-        horizontal=True,
-        label_visibility="collapsed",
-        key="current_tab"
-    )
-    
+    _render_unified_navbar()
+
     if st.session_state.current_tab == "Home":
         # HOME SECTION
         st.markdown("""<div id="home-bg-injector">
 <style>
-/* Ensure containers stay transparent over the global background image */
+/* Ensure containers stay transparent over the global background video */
 .stApp, [data-testid="stAppViewContainer"] {
     color: white !important;
 }
@@ -73,22 +418,18 @@ def render_landing_page():
     background-color: transparent !important;
 }
 /* Collapse empty marker containers so they do not add unwanted vertical gap */
-div[data-testid="stElementContainer"]:has(#top-anchor),
-div[data-testid="stElementContainer"]:has(#landing-page-marker),
 div[data-testid="stElementContainer"]:has(#home-bg-injector) {
     display: none !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
 }
-/* Ensure fixed navbar container wrapper takes 0 flow height */
-div[data-testid="stElementContainer"]:has(div[data-testid="stRadio"]) {
-    position: absolute !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
+/* Subtle vignette scrim so hero typography stays sharp without hiding background artwork */
+#video-overlay {
+    background:
+        radial-gradient(circle at 50% 48%, rgba(2, 8, 23, 0.56) 0%, rgba(2, 8, 23, 0.68) 60%, rgba(2, 6, 23, 0.82) 100%) !important;
 }
-/* Full viewport layout for Home tab offset by top navbar */
+/* Full viewport layout for Home tab offset by fixed 62px top navbar */
 [data-testid="stMainBlockContainer"]:has(.st-key-home_hero),
 .block-container:has(.st-key-home_hero),
 section[data-testid="stMain"]:has(.st-key-home_hero) [data-testid="stMainBlockContainer"],
@@ -96,15 +437,12 @@ body:has(.st-key-home_hero) [data-testid="stMainBlockContainer"],
 body:has(.st-key-home_hero) .block-container,
 body:has(#home-bg-injector) [data-testid="stMainBlockContainer"],
 body:has(#home-bg-injector) .block-container {
-    padding-top: 3.4rem !important;
-    padding-bottom: 0 !important;
+    padding-top: 62px !important;
+    padding-bottom: 1rem !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
-    height: 100vh !important;
-    height: 100dvh !important;
     min-height: 100vh !important;
     min-height: 100dvh !important;
-    max-height: 100vh !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
@@ -123,7 +461,6 @@ body:has(#home-bg-injector) .block-container > div[data-testid="stVerticalBlock"
     justify-content: center !important;
     align-items: center !important;
     width: 100% !important;
-    height: 100% !important;
 }
 /* Homepage Hero Centered Flex Container */
 div[data-testid="stLayoutWrapper"]:has(.st-key-home_hero),
@@ -133,69 +470,195 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-home_hero),
     flex-direction: column !important;
     justify-content: center !important;
     align-items: center !important;
-    min-height: calc(100vh - 3.4rem) !important;
-    min-height: calc(100dvh - 3.4rem) !important;
     width: 100% !important;
     margin: 0 auto !important;
     box-sizing: border-box !important;
 }
 .st-key-home_hero {
-    max-width: 800px !important;
+    max-width: 780px !important;
+    min-height: calc(100vh - 78px) !important;
+    min-height: calc(100dvh - 78px) !important;
+    gap: 0.4rem !important;
+    padding: 1.5rem 1.2rem !important;
 }
 .st-key-home_hero > div[data-testid="stElementContainer"] {
     width: 100% !important;
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
+    margin: 0 !important;
 }
 .st-key-home_hero > div[data-testid="stElementContainer"] > div {
     width: 100% !important;
     text-align: center !important;
 }
-/* Base text styling for Streamlit components to look neon */
-[data-testid="stMarkdownContainer"] h1, [data-testid="stMarkdownContainer"] h2, [data-testid="stMarkdownContainer"] h3 {
-    text-shadow: 0 0 20px rgba(0, 234, 255, 0.4);
+
+/* Polished Hero Typography Hierarchy */
+.hero-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #38bdf8;
     text-align: center;
-    color: #ffffff !important;
+    margin-bottom: 0.55rem;
+    text-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
 }
-[data-testid="stMarkdownContainer"] p {
-    color: #cbd5e1 !important;
+.hero-title {
+    font-size: clamp(2.4rem, 5vw, 3.65rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
     text-align: center;
-    max-width: 700px;
-    margin: 0 auto;
+    color: #ffffff;
+    background: linear-gradient(180deg, #ffffff 35%, #bae6fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 22px rgba(0, 198, 255, 0.28));
+    margin: 0 0 0.65rem 0;
 }
-/* Primary button glow */
-[data-testid="baseButton-primary"] {
-    background: linear-gradient(90deg, #00c6ff, #0072ff) !important;
+.hero-subtitle {
+    font-size: clamp(1.12rem, 2.2vw, 1.42rem);
+    font-weight: 500;
+    color: #e2e8f0;
+    text-align: center;
+    letter-spacing: 0.01em;
+    margin: 0 0 0.9rem 0;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+.hero-desc {
+    font-size: 1rem;
+    line-height: 1.68;
+    color: #cbd5e1;
+    text-align: center;
+    max-width: 590px;
+    margin: 0 auto 1.35rem auto;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+.hero-divider {
+    width: 110px;
+    height: 2px;
+    margin: 0 auto 1.55rem auto;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+}
+
+/* Balanced Action Button Row */
+.st-key-hero_cta_row {
+    width: 100% !important;
+    max-width: 560px !important;
+    margin: 0 auto !important;
+    background: transparent !important;
     border: none !important;
-    box-shadow: 0 0 20px rgba(0, 198, 255, 0.4) !important;
-    transition: all 0.3s ease !important;
-    border-radius: 12px !important;
-    font-weight: bold !important;
-    color: white !important;
+    box-shadow: none !important;
+    padding: 0 !important;
 }
-[data-testid="baseButton-primary"]:hover {
-    transform: scale(1.02);
-    box-shadow: 0 0 30px rgba(0, 198, 255, 0.6) !important;
+.st-key-hero_cta_row div[data-testid="stHorizontalBlock"],
+.st-key-hero_cta_row div[data-testid="stColumns"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 0.9rem !important;
+    align-items: stretch !important;
+}
+.st-key-hero_cta_row [data-testid="stColumn"],
+.st-key-hero_cta_row div[data-testid="column"] {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+/* Primary CTA: Start Interview */
+.st-key-hero_start_wrap button,
+[data-testid="baseButton-primary"],
+[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(90deg, #00c6ff 0%, #0072ff 100%) !important;
+    border: 1px solid rgba(125, 211, 252, 0.35) !important;
+    box-shadow: 0 6px 24px rgba(0, 148, 255, 0.38) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    font-size: 0.98rem !important;
+    letter-spacing: 0.015em !important;
+    color: #ffffff !important;
+    min-height: 50px !important;
+    height: 50px !important;
+}
+.st-key-hero_start_wrap button:hover,
+[data-testid="baseButton-primary"]:hover,
+[data-testid="stBaseButton-primary"]:hover {
+    transform: translateY(-2px) !important;
+    filter: brightness(1.07) !important;
+    box-shadow: 0 10px 30px rgba(0, 180, 255, 0.55) !important;
+}
+
+/* Secondary CTA: Personal Progress Dashboard (custom glassmorphic cyan-navy button) */
+.st-key-hero_dashboard_wrap button {
+    background: rgba(11, 20, 40, 0.72) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+    border-radius: 12px !important;
+    color: #e0f2fe !important;
+    font-weight: 600 !important;
+    font-size: 0.94rem !important;
+    letter-spacing: 0.01em !important;
+    min-height: 50px !important;
+    height: 50px !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
+    transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, color 0.22s ease !important;
+}
+.st-key-hero_dashboard_wrap button:hover {
+    background: rgba(14, 116, 144, 0.28) !important;
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+}
+.st-key-hero_dashboard_wrap button:active,
+.st-key-hero_start_wrap button:active {
+    transform: translateY(0) !important;
+}
+
+@media (max-width: 640px) {
+    .st-key-hero_cta_row div[data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+    }
 }
 </style>
 </div>""", unsafe_allow_html=True)
-        
-        with st.container(key="home_hero"):
-            st.title("🎯 InterviewSense AI")
-            st.subheader("Real-Time Interview Performance Analyzer")
-            st.write("Simulate a real interview environment. We will ask you questions, analyze your behavioral responses via webcam, and provide detailed feedback.")
-            st.write("---")
-            
-            if st.button("Start Interview", type="primary", use_container_width=True):
-                st.session_state.current_page = 'mode_selection'
-                scroll_to_top()
-                st.rerun()
 
-            if st.button("📊 Personal Progress Dashboard", key="btn_open_progress_dashboard", type="secondary", use_container_width=True):
-                st.session_state.current_page = 'progress_dashboard'
-                scroll_to_top()
-                st.rerun()
+        with st.container(key="home_hero"):
+            st.markdown(
+                """
+                <div class="hero-eyebrow">AI-Powered Interview Studio</div>
+                <h1 class="hero-title">InterviewSense AI</h1>
+                <div class="hero-subtitle">Real-Time Interview Performance Analyzer</div>
+                <p class="hero-desc">
+                    Simulate realistic HR and Technical interviews with live webcam and speech analysis,
+                    structured performance evaluations, and personal progress tracking.
+                </p>
+                <div class="hero-divider"></div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            with st.container(key="hero_cta_row"):
+                col_start, col_dash = st.columns(2, vertical_alignment="center")
+                with col_start:
+                    with st.container(key="hero_start_wrap"):
+                        if st.button("Start Interview", key="btn_hero_start_interview", type="primary", width="stretch"):
+                            st.session_state.current_page = 'mode_selection'
+                            scroll_to_top()
+                            st.rerun()
+                with col_dash:
+                    with st.container(key="hero_dashboard_wrap"):
+                        if st.button("📊 Progress Dashboard", key="btn_open_progress_dashboard", type="secondary", width="stretch"):
+                            st.session_state.current_page = 'progress_dashboard'
+                            scroll_to_top()
+                            st.rerun()
 
     elif st.session_state.current_tab == "About":
         # CSS specific to the About tab to turn st.columns into distinct glass cards
