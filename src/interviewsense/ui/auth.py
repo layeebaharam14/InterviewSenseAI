@@ -502,12 +502,12 @@ def render_register_page() -> None:
 
 
 def render_account_bar() -> None:
-    """Render a compact floating account badge and Logout button when signed in."""
+    """Render the reusable authenticated Profile Dropdown floating top-right."""
     user = get_current_user()
     if user is None:
         return
 
-    display_name = html.escape(str(user.get("name") or user.get("email") or "User"))
+    from src.interviewsense.ui.profile_menu import render_profile_dropdown
 
     st.markdown(
         """<style>
@@ -525,70 +525,25 @@ div[data-testid="stElementContainer"]:has(#account-bar-style-marker) {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 0.5rem !important;
-    background: rgba(11, 17, 32, 0.88) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35) !important;
-    border-radius: 999px !important;
-    padding: 0.22rem 0.45rem 0.22rem 0.8rem !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38) !important;
-    backdrop-filter: blur(12px) !important;
-    width: auto !important;
-    max-width: 340px !important;
-}
-.st-key-auth_account_bar > div[data-testid="stVerticalBlock"],
-.st-key-auth_account_bar > div[data-testid="stHorizontalBlock"] {
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 0.5rem !important;
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
+    width: auto !important;
 }
+.st-key-auth_account_bar > div[data-testid="stVerticalBlock"],
+.st-key-auth_account_bar > div[data-testid="stHorizontalBlock"],
 .st-key-auth_account_bar [data-testid="stElementContainer"] {
     margin: 0 !important;
     padding: 0 !important;
     width: auto !important;
-}
-.auth-account-name {
-    color: #e2e8f0 !important;
-    font-size: 0.8rem !important;
-    font-weight: 600 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 170px !important;
-    margin: 0 !important;
-    line-height: 1.2 !important;
-}
-.st-key-auth_account_bar button {
-    background: rgba(239, 68, 68, 0.14) !important;
-    border: 1px solid rgba(248, 113, 113, 0.45) !important;
-    color: #fca5a5 !important;
-    border-radius: 999px !important;
-    padding: 0.18rem 0.7rem !important;
-    min-height: 1.7rem !important;
-    height: 1.7rem !important;
-    font-size: 0.76rem !important;
-    font-weight: 600 !important;
-    line-height: 1 !important;
-}
-.st-key-auth_account_bar button:hover {
-    background: rgba(239, 68, 68, 0.28) !important;
-    color: #ffffff !important;
-    border-color: rgba(248, 113, 113, 0.8) !important;
+    background: transparent !important;
+    border: none !important;
 }
 </style><div id="account-bar-style-marker"></div>""",
         unsafe_allow_html=True,
     )
 
     with st.container(key="auth_account_bar"):
-        st.markdown(
-            f'<span class="auth-account-name" title="{display_name}">👤 {display_name}</span>',
-            unsafe_allow_html=True,
-        )
-        if st.button("Logout", key="auth_logout_button", type="secondary"):
-            logout_user_session()
-            scroll_to_top()
-            st.rerun()
+        render_profile_dropdown(user)

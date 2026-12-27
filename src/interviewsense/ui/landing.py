@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime
 
 from src.interviewsense.auth import get_current_user, logout_user_session
+from src.interviewsense.ui.profile_menu import render_profile_dropdown
 from src.interviewsense.services.progress_dashboard import (
     calculate_overall_statistics,
     get_completed_user_sessions,
@@ -252,53 +253,8 @@ div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     white-space: nowrap;
     max-width: 165px;
 }
-.st-key-auth_logout_button {
-    display: flex !important;
-    align-items: center !important;
-    align-self: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: 1 !important;
-}
-.st-key-auth_logout_button .stButton,
-.st-key-nav_user_group .stButton {
-    display: flex !important;
-    align-items: center !important;
-    align-self: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-    line-height: 1 !important;
-}
-.st-key-auth_logout_button button {
-    background: rgba(15, 23, 42, 0.72) !important;
-    border: 1px solid rgba(56, 189, 248, 0.48) !important;
-    border-radius: 999px !important;
-    color: #f1f5f9 !important;
-    font-size: 0.84rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.015em !important;
-    padding: 0 1.05rem !important;
-    min-height: 36px !important;
-    height: 36px !important;
-    margin: 0 !important;
-    width: auto !important;
-    white-space: nowrap !important;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.14) !important;
-    transition: all 0.22s ease !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-.st-key-auth_logout_button button:hover {
-    background: rgba(14, 116, 144, 0.28) !important;
-    border-color: #22d3ee !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.28) !important;
-}
 @media (max-width: 640px) {
     .nav-brand-text { display: none; }
-    .nav-user-name { max-width: 96px; }
     .st-key-top_header_bar { height: 58px !important; padding: 0 0.8rem !important; }
     .st-key-top_header_bar > div[data-testid="stVerticalBlock"] { height: 58px !important; }
 }
@@ -315,22 +271,9 @@ div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
                 unsafe_allow_html=True,
             )
         with col_user:
-            if display_name is not None:
+            if user is not None:
                 with st.container(key="nav_user_group"):
-                    st.markdown(
-                        '<div class="nav-user-profile" title="' + display_name + '">'
-                        '<span class="nav-user-icon">'
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                        'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-                        '<circle cx="12" cy="8" r="4"></circle>'
-                        '<path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg></span>'
-                        f'<span class="nav-user-name">{display_name}</span></div>',
-                        unsafe_allow_html=True,
-                    )
-                    if st.button("Logout", key="auth_logout_button", type="secondary"):
-                        logout_user_session()
-                        scroll_to_top()
-                        st.rerun()
+                    render_profile_dropdown(user)
 
 
 def render_landing_page():

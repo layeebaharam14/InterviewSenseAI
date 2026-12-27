@@ -19,6 +19,7 @@ import pandas as pd
 import streamlit as st
 
 from src.interviewsense.auth import get_current_user, logout_user_session
+from src.interviewsense.ui.profile_menu import render_profile_dropdown
 from src.interviewsense.services.progress_dashboard import (
     _format_display_date,
     build_progress_dashboard_data,
@@ -228,36 +229,6 @@ div[data-testid="stElementContainer"]:has(#top-anchor) {
     align-items: center;
     justify-content: center;
     color: #7dd3fc;
-}
-.st-key-auth_logout_button,
-.st-key-auth_logout_button .stButton,
-.st-key-pd_user_group .stButton {
-    display: flex !important;
-    align-items: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-}
-.st-key-auth_logout_button button {
-    background: rgba(15, 23, 42, 0.72) !important;
-    border: 1px solid rgba(56, 189, 248, 0.42) !important;
-    border-radius: 999px !important;
-    color: #e2e8f0 !important;
-    font-size: 0.82rem !important;
-    font-weight: 600 !important;
-    padding: 0 1.05rem !important;
-    min-height: 34px !important;
-    height: 34px !important;
-    margin: 0 !important;
-    width: auto !important;
-    white-space: nowrap !important;
-    transition: all 0.2s ease !important;
-}
-.st-key-auth_logout_button button:hover {
-    background: rgba(14, 116, 144, 0.3) !important;
-    border-color: #22d3ee !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 14px rgba(34, 211, 238, 0.28) !important;
 }
 .st-key-pd_subnav div[data-testid="stHorizontalBlock"],
 .st-key-pd_hero_row div[data-testid="stHorizontalBlock"],
@@ -894,20 +865,7 @@ def _render_private_header(display_name: str) -> None:
             )
         with col_user:
             with st.container(key="pd_user_group"):
-                st.markdown(
-                    '<div class="pd-user-profile" title="' + display_name + '">'
-                    '<span class="pd-user-icon">'
-                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                    'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-                    '<circle cx="12" cy="8" r="4"></circle>'
-                    '<path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg></span>'
-                    f'<span>{display_name}</span></div>',
-                    unsafe_allow_html=True,
-                )
-                if st.button("Logout →", key="auth_logout_button", type="secondary"):
-                    logout_user_session()
-                    scroll_to_top()
-                    st.rerun()
+                render_profile_dropdown()
 
 
 def _render_performance_line_chart(combined_rows: list[dict[str, Any]]) -> None:
