@@ -2,13 +2,16 @@
 import streamlit as st
 import uuid
 
+from src.interviewsense.auth.session import init_auth_state
+
 
 def init_session_state():
     """Initialize necessary session state variables."""
+    init_auth_state()
     if 'current_tab' not in st.session_state:
         st.session_state.current_tab = 'Home'
     if 'current_page' not in st.session_state:
-        st.session_state.current_page = 'landing'
+        st.session_state.current_page = 'login'
     if 'current_questions' not in st.session_state:
         st.session_state.current_questions = []
     if 'question_index' not in st.session_state:

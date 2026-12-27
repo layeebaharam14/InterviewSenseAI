@@ -6,7 +6,14 @@ import streamlit as st
 
 from src.interviewsense.utils.styling import apply_css, scroll_to_top
 from src.interviewsense.core.session_state import init_session_state
+from src.interviewsense.database import initialize_database
+from src.interviewsense.auth import enforce_authentication, is_authenticated
 
+from src.interviewsense.ui.auth import (
+    render_account_bar,
+    render_login_page,
+    render_register_page,
+)
 from src.interviewsense.ui.landing import render_landing_page
 from src.interviewsense.ui.mode_selection import render_mode_selection_page
 from src.interviewsense.ui.technical_setup import render_technical_setup_page
@@ -51,14 +58,25 @@ __all__ = [
 
 def main():
     apply_css()
+    initialize_database()
     init_session_state()
+
+    # Enforce authentication before rendering any protected application page
+    authed = is_authenticated()
+    current_page = enforce_authentication(st.session_state.get('current_page'))
+
+    # Redirect already-authenticated users away from login/register pages
+    if authed and current_page in ('login', 'register'):
+        current_page = 'landing'
+        st.session_state.current_page = 'landing'
 
     # Scroll-to-top anchor
     st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
 
     # Fire scroll-to-top on any meaningful navigation change
     nav_key = (
-        st.session_state.get('current_page'),
+        authed,
+        current_page,
         st.session_state.get('current_tab'),
         st.session_state.get('technical_interview_stage'),
         st.session_state.get('technical_question_index', 0),
@@ -71,14 +89,22 @@ def main():
         st.session_state['_last_nav_position'] = nav_key
         scroll_to_top()
 
+    # Floating account badge & Logout button on protected pages for authenticated users
+    if authed and current_page not in ('login', 'register'):
+        render_account_bar()
+
     # Page Container: Dedicated container ensuring clean DOM replacement between pages
     page_container = st.empty()
     with page_container.container():
         # Router & Page Isolation Container:
-        page = st.session_state.current_page
+        page = current_page
         with st.container(key=f"page_view_{page}"):
 
-            if page == 'landing':
+            if page == 'login':
+                render_login_page()
+            elif page == 'register':
+                render_register_page()
+            elif page == 'landing':
                 render_landing_page()
             elif page == 'mode_selection':
                 render_mode_selection_page()
