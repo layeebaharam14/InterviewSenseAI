@@ -12,3 +12,8 @@ backup_original/
 *.pyc
 .DS_Store
 Thumbs.db
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3

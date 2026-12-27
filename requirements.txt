@@ -1,10 +1,12 @@
-streamlit
-opencv-python
-mediapipe
-numpy
+streamlit==1.60.0
+starlette==0.52.1
+opencv-python==4.11.0.86
+mediapipe==0.10.21
+numpy==1.26.4
 pyttsx3
 Pillow
 SpeechRecognition
 PyAudio
 pymupdf
-pandas
+pandas==2.3.3
+protobuf==4.25.8
