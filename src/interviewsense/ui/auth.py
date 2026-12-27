@@ -164,6 +164,7 @@ def render_login_page() -> None:
             result = authenticate_user(email, password)
             if result.success and result.user is not None:
                 st.session_state["_login_email_draft"] = ""
+                st.session_state.splash_shown = True
                 login_user_session(result.user)
                 st.session_state.current_page = "landing"
                 st.session_state.current_tab = "Home"
@@ -184,6 +185,18 @@ def render_login_page() -> None:
         ):
             st.session_state.auth_flash_success = None
             st.session_state.current_page = "register"
+            scroll_to_top()
+            st.rerun()
+
+        if st.button(
+            "← Back to Home",
+            key="login_back_to_public",
+            type="secondary",
+            width="stretch",
+        ):
+            st.session_state.splash_shown = True
+            st.session_state.public_tab = "Home"
+            st.session_state.current_page = "public_landing"
             scroll_to_top()
             st.rerun()
 
@@ -245,12 +258,15 @@ def render_register_page() -> None:
             st.session_state["_register_name_draft"] = full_name
             st.session_state["_register_email_draft"] = email
             result = register_user(full_name, email, password, confirm_password)
-            if result.success:
+            if result.success and result.user is not None:
                 st.session_state["_register_name_draft"] = ""
                 st.session_state["_register_email_draft"] = ""
-                st.session_state["_login_email_draft"] = email.strip().lower()
-                st.session_state.auth_flash_success = result.message
-                st.session_state.current_page = "login"
+                st.session_state["_login_email_draft"] = ""
+                st.session_state.auth_flash_success = None
+                st.session_state.splash_shown = True
+                login_user_session(result.user)
+                st.session_state.current_page = "landing"
+                st.session_state.current_tab = "Home"
                 scroll_to_top()
                 st.rerun()
                 return
@@ -267,6 +283,18 @@ def render_register_page() -> None:
             width="stretch",
         ):
             st.session_state.current_page = "login"
+            scroll_to_top()
+            st.rerun()
+
+        if st.button(
+            "← Back to Home",
+            key="register_back_to_public",
+            type="secondary",
+            width="stretch",
+        ):
+            st.session_state.splash_shown = True
+            st.session_state.public_tab = "Home"
+            st.session_state.current_page = "public_landing"
             scroll_to_top()
             st.rerun()
 

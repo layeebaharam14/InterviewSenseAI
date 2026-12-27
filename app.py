@@ -14,6 +14,8 @@ from src.interviewsense.ui.auth import (
     render_login_page,
     render_register_page,
 )
+from src.interviewsense.ui.splash import render_splash_screen
+from src.interviewsense.ui.public_landing import render_public_landing_page
 from src.interviewsense.ui.landing import render_landing_page
 from src.interviewsense.ui.mode_selection import render_mode_selection_page
 from src.interviewsense.ui.technical_setup import render_technical_setup_page
@@ -66,10 +68,20 @@ def main():
     authed = is_authenticated()
     current_page = enforce_authentication(st.session_state.get('current_page'))
 
-    # Redirect already-authenticated users away from login/register pages
-    if authed and current_page in ('login', 'register'):
+    # Redirect already-authenticated users away from public auth/landing/splash pages
+    if authed and current_page in ('splash', 'public_landing', 'login', 'register'):
         current_page = 'landing'
         st.session_state.current_page = 'landing'
+        st.session_state.splash_shown = True
+
+    # Show branded splash screen once on initial unauthenticated public entry
+    if (
+        not authed
+        and current_page == 'public_landing'
+        and not st.session_state.get('splash_shown', False)
+    ):
+        render_splash_screen()
+        return
 
     # Scroll-to-top anchor
     st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
@@ -78,6 +90,7 @@ def main():
     nav_key = (
         authed,
         current_page,
+        st.session_state.get('public_tab'),
         st.session_state.get('current_tab'),
         st.session_state.get('technical_interview_stage'),
         st.session_state.get('technical_question_index', 0),
@@ -91,8 +104,8 @@ def main():
         scroll_to_top()
 
     # Floating account badge & Logout button on non-landing protected pages
-    # (The landing/Home page integrates Profile & Logout directly into its top navigation bar.)
-    if authed and current_page not in ('login', 'register', 'landing'):
+    # (The private Home page integrates Profile & Logout directly into its top navigation bar.)
+    if authed and current_page not in ('splash', 'public_landing', 'login', 'register', 'landing'):
         render_account_bar()
 
     # Page Container: Dedicated container ensuring clean DOM replacement between pages
@@ -102,7 +115,9 @@ def main():
         page = current_page
         with st.container(key=f"page_view_{page}"):
 
-            if page == 'login':
+            if page == 'public_landing':
+                render_public_landing_page()
+            elif page == 'login':
                 render_login_page()
             elif page == 'register':
                 render_register_page()

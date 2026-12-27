@@ -10,8 +10,12 @@ def init_session_state():
     init_auth_state()
     if 'current_tab' not in st.session_state:
         st.session_state.current_tab = 'Home'
+    if 'public_tab' not in st.session_state:
+        st.session_state.public_tab = 'Home'
+    if 'splash_shown' not in st.session_state:
+        st.session_state.splash_shown = False
     if 'current_page' not in st.session_state:
-        st.session_state.current_page = 'login'
+        st.session_state.current_page = 'public_landing'
     if 'current_questions' not in st.session_state:
         st.session_state.current_questions = []
     if 'question_index' not in st.session_state:

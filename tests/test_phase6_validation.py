@@ -293,19 +293,19 @@ class TestPhase6EndToEndValidation(unittest.TestCase):
             self.assertEqual(at.session_state["current_page"], "login")
 
         # Register & log in through UI, visit Landing -> Mode Selection -> Dashboard -> Logout
-        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20).run()
+        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+        at.session_state["splash_shown"] = True
+        at.session_state["current_page"] = "login"
+        at.run()
         at.button(key="goto_register_button").click().run()
         at.text_input(key="register_name_input").set_value("Nav Tester")
         at.text_input(key="register_email_input").set_value("nav6@example.com")
         at.text_input(key="register_password_input").set_value("NavPass123")
         at.text_input(key="register_confirm_password_input").set_value("NavPass123")
         next(b for b in at.button if b.label == "Register").click().run()
-        self.assertEqual(at.session_state["current_page"], "login")
-
-        at.text_input(key="login_email_input").set_value("nav6@example.com")
-        at.text_input(key="login_password_input").set_value("NavPass123")
-        next(b for b in at.button if b.label == "Log In").click().run()
+        # Registration auto-logs in straight to private Home
         self.assertEqual(at.session_state["current_page"], "landing")
+        self.assertTrue(at.session_state["auth_authenticated"])
         self.assertEqual(len(at.exception), 0)
 
         # Open dashboard from Landing, return Home
@@ -323,9 +323,9 @@ class TestPhase6EndToEndValidation(unittest.TestCase):
         self.assertEqual(at.session_state["current_page"], "technical_setup")
         self.assertEqual(len(at.exception), 0)
 
-        # Logout clears auth state and blocks protected routes again
+        # Logout clears auth state and returns to public landing
         at.button(key="auth_logout_button").click().run()
-        self.assertEqual(at.session_state["current_page"], "login")
+        self.assertEqual(at.session_state["current_page"], "public_landing")
         self.assertFalse(at.session_state["auth_authenticated"])
 
 

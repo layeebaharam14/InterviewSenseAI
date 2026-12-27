@@ -268,7 +268,8 @@ class TestSessionManagementAndIsolation(unittest.TestCase):
         logout_user_session()
         self.assertFalse(is_authenticated(db_path=self.db_path))
         self.assertIsNone(get_current_user_id(db_path=self.db_path))
-        self.assertEqual(self.fake_state["current_page"], "login")
+        self.assertEqual(self.fake_state["current_page"], "public_landing")
+        self.assertTrue(self.fake_state["splash_shown"])
         self.assertNotIn(AUTH_QUERY_PARAM, self.fake_query_params)
         self.assertNotIn("candidate_name", self.fake_state)
         self.assertNotIn("current_questions", self.fake_state)
@@ -346,7 +347,10 @@ class TestStreamlitAuthIntegration(unittest.TestCase):
         self.assertNotIn("Start Interview", button_labels)
 
     def test_register_login_access_and_logout_flow(self) -> None:
-        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20).run()
+        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+        at.session_state["splash_shown"] = True
+        at.session_state["current_page"] = "login"
+        at.run()
         self.assertEqual(len(at.exception), 0)
         self.assertEqual(at.session_state["current_page"], "login")
 
@@ -355,7 +359,7 @@ class TestStreamlitAuthIntegration(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         self.assertEqual(at.session_state["current_page"], "register")
 
-        # Submit valid registration
+        # Submit valid registration -> auto-login straight to private Home
         at.text_input(key="register_name_input").set_value("Integration User")
         at.text_input(key="register_email_input").set_value("integration@example.com")
         at.text_input(key="register_password_input").set_value("ValidPass2026")
@@ -363,25 +367,26 @@ class TestStreamlitAuthIntegration(unittest.TestCase):
         next(btn for btn in at.button if btn.label == "Register").click().run()
 
         self.assertEqual(len(at.exception), 0)
-        self.assertEqual(at.session_state["current_page"], "login")
-        self.assertTrue(any("created successfully" in s.value.lower() for s in at.success))
-
-        # Log in with the newly registered account
-        at.text_input(key="login_email_input").set_value("integration@example.com")
-        at.text_input(key="login_password_input").set_value("ValidPass2026")
-        next(btn for btn in at.button if btn.label == "Log In").click().run()
-
-        self.assertEqual(len(at.exception), 0)
         self.assertEqual(at.session_state["current_page"], "landing")
         self.assertTrue(at.session_state["auth_authenticated"])
         self.assertIn("Start Interview", [btn.label for btn in at.button])
 
-        # Verify Logout button appears and returns user to login
+        # Logout returns visitor to public_landing (NOT login)
         at.button(key="auth_logout_button").click().run()
         self.assertEqual(len(at.exception), 0)
-        self.assertEqual(at.session_state["current_page"], "login")
+        self.assertEqual(at.session_state["current_page"], "public_landing")
         self.assertFalse(at.session_state["auth_authenticated"])
         self.assertIsNone(at.session_state["auth_user_id"])
+
+        # Click Let's Get Started -> log back in with the registered account
+        at.button(key="btn_pub_header_cta").click().run()
+        self.assertEqual(at.session_state["current_page"], "login")
+        at.text_input(key="login_email_input").set_value("integration@example.com")
+        at.text_input(key="login_password_input").set_value("ValidPass2026")
+        next(btn for btn in at.button if btn.label == "Log In").click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(at.session_state["current_page"], "landing")
+        self.assertTrue(at.session_state["auth_authenticated"])
 
 
 if __name__ == "__main__":

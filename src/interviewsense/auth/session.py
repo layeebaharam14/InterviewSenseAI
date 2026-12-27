@@ -31,7 +31,7 @@ from .service import check_record_ownership
 
 logger = logging.getLogger(__name__)
 
-PUBLIC_PAGES = frozenset({"login", "register"})
+PUBLIC_PAGES = frozenset({"splash", "public_landing", "login", "register"})
 AUTH_QUERY_PARAM = "auth_session"
 
 AUTH_STATE_KEYS = (
@@ -292,9 +292,11 @@ def logout_user_session() -> None:
         if key in st.session_state:
             del st.session_state[key]
 
-    st.session_state.current_page = "login"
+    st.session_state.splash_shown = True
+    st.session_state.current_page = "public_landing"
+    st.session_state.public_tab = "Home"
     st.session_state.current_tab = "Home"
-    logger.debug("Cleared authenticated session and reset to login page.")
+    logger.debug("Cleared authenticated session and reset to public landing page.")
 
 
 def is_protected_page(page: Optional[str]) -> bool:

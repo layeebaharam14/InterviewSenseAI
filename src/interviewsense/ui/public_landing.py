@@ -1,0 +1,2262 @@
+"""Public-facing landing website for InterviewSense AI.
+
+Matches the approved dark-navy futuristic landing-page design:
+- Single unified fixed header: target logo + brand (left), radio-free text nav
+  links Home / About / Features / Guidelines (center), glowing cyan-outlined
+  pill "Let's Get Started ->" CTA (right).
+- On Home: deep space-navy backdrop (background video hidden so there is ZERO
+  duplicate robot!), subtle glowing dotted wave horizon at bottom, left hero
+  column (purple AI badge, two-line heading, subtitle, description, blue-to-cyan
+  gradient pill CTA + "Explore Features" pill), right seamless hero robot
+  illustration (assets/hero_robot.png), and 4 horizontal cyan-bordered feature
+  cards across the bottom.
+- Zero authenticated user profile, Logout button, or private data exposed.
+"""
+
+from __future__ import annotations
+
+import base64
+from pathlib import Path
+from typing import Optional
+
+import streamlit as st
+
+from src.interviewsense.utils.styling import scroll_to_top
+
+PUBLIC_TABS = ("Home", "About", "Features", "Guidelines")
+
+_BRAND_LOGO_SVG = """<svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="15" cy="17" r="11" stroke="#f43f5e" stroke-width="2.6"/>
+<circle cx="15" cy="17" r="6.8" stroke="#f8fafc" stroke-width="2.2"/>
+<circle cx="15" cy="17" r="2.8" fill="#38bdf8"/>
+<path d="M16 16L26 6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M22.5 5.5L26 6L26.5 9.5" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>"""
+
+_SPARKLE_SVG = """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z" fill="#7dd3fc"/>
+<path d="M19 3L19.8 5.2L22 6L19.8 6.8L19 9L18.2 6.8L16 6L18.2 5.2L19 3Z" fill="#c084fc"/>
+</svg>"""
+
+_HERO_CARDS = (
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.2.44-2.25 1.18-3.09C9.99 13.26 8.87 13 8 13Zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45v2h7v-2c0-2.66-5.33-4-8-4Z" fill="#38bdf8"/></svg>""",
+        "Mock Interviews",
+        "(HR &amp; Technical)",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="3.8" height="7" rx="1" fill="#38bdf8"/><rect x="10.1" y="9" width="3.8" height="11" rx="1" fill="#38bdf8"/><rect x="17.2" y="4" width="3.8" height="16" rx="1" fill="#7dd3fc"/></svg>""",
+        "Performance",
+        "Analysis",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 17l5-5 4 3 7-8" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 7H20v4.5" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Progress",
+        "Tracking",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" stroke="#38bdf8" stroke-width="2.2"/><path d="M9 8h6M9 12h6M9 16h4" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round"/></svg>""",
+        "Detailed",
+        "PDF Reports",
+    ),
+)
+
+_FEATURES = (
+    ("💬", "HR Mock Interviews", "Guided 5-question behavioural simulation with spoken prompts, countdown timer, and structured delivery evaluation."),
+    ("💻", "Technical Mock Interviews", "Practice across 12 technical domains with customizable skills, difficulty tiers, and 3 to 15 unique questions."),
+    ("🎙️", "Audio Analysis", "Observable speech telemetry including word count, speaking rate (WPM), filler words, pauses, and fluency score."),
+    ("📷", "Video-Based Visual Analysis", "OpenCV and MediaPipe framing cues covering face presence, gaze approximation, movement, and posture."),
+    ("🧠", "Technical Answer Evaluation", "Deterministic rubric scoring across correctness, conceptual understanding, relevance, completeness, and clarity."),
+    ("📊", "Performance Scoring & Feedback", "Clear overall scores, verdicts, strengths, improvement areas, and actionable recommendations."),
+    ("📄", "PDF Report Generation", "Downloadable multi-page PyMuPDF reports for both HR and Technical interviews with full breakdowns."),
+    ("🗂️", "Interview History", "Automatic, atomic saving of every completed session and its individual answers in SQLite."),
+    ("📈", "Personal Progress Dashboard", "Dedicated analytics view showing total, HR, and Technical counts, averages, best, and latest scores."),
+    ("🔁", "Graphs & Comparisons", "Chronological Altair score trends, score distribution, HR vs Technical comparison, and attempt deltas."),
+    ("💡", "Data-Driven Insights", "Factual observations and next-step recommendations generated directly from your saved interview records."),
+    ("🔐", "Authentication & Security", "Salted PBKDF2-HMAC-SHA256 login, protected routes, persistent idempotency, and strict user isolation."),
+)
+
+
+_FEAT_ICONS = {
+    "hr": """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-8 1.3-8 4v2h10v-2c0-1.2.4-2.3 1.2-3.1-.4-.1-.8-.9-3.2-.9Zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h7v-2c0-2.7-5.3-4-8-4Z" fill="#38bdf8"/></svg>""",
+    "code": """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5.5l-3 13" stroke="#7dd3fc" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    "mic": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.2)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>""",
+    "camera": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><path d="M16 10l5-3v10l-5-3v-4Z" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round" fill="rgba(56,189,248,0.2)"/></svg>""",
+    "eval": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 5l-3 14" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    "star": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.5-4.4 6.2-.9L12 2.8Z" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round" fill="rgba(167,139,250,0.2)"/></svg>""",
+    "dash": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#818cf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#60a5fa"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#22d3ee"/></svg>""",
+    "pdf": """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h8l4 4v14a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 21V4.5A1.5 1.5 0 0 1 6 3Z" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.14)"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4.5" stroke="#c4b5fd" stroke-width="1.9" stroke-linecap="round"/></svg>""",
+}
+
+# Clearly illustrative score gauge (never displays a fabricated real-user score like 85%)
+_ILLUSTRATIVE_GAUGE_SVG = """<svg class="feat-gauge-svg" width="142" height="142" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative score gauge visual">
+<defs>
+<linearGradient id="featGaugeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#22d3ee"/>
+<stop offset="55%" stop-color="#3b82f6"/>
+<stop offset="100%" stop-color="#a855f7"/>
+</linearGradient>
+<filter id="featGaugeGlow" x="-25%" y="-25%" width="150%" height="150%">
+<feGaussianBlur stdDeviation="3.5" result="blur"/>
+<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+</defs>
+<circle cx="80" cy="80" r="62" stroke="rgba(148,163,184,0.2)" stroke-width="12"/>
+<path d="M36 124 A 62 62 0 1 1 134 50" stroke="url(#featGaugeGrad)" stroke-width="12" stroke-linecap="round" filter="url(#featGaugeGlow)"/>
+<circle cx="80" cy="80" r="46" fill="rgba(6,18,46,0.68)" stroke="rgba(56,189,248,0.18)" stroke-width="1"/>
+<text x="80" y="75" text-anchor="middle" font-family="Inter, sans-serif" font-size="19" font-weight="800" fill="#f8fafc">-- / 100</text>
+<text x="80" y="96" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#7dd3fc">Sample Visual</text>
+<text x="80" y="111" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" font-weight="500" fill="#94a3b8">(Illustrative)</text>
+</svg>"""
+
+
+def _render_feat_bullets(items: tuple[str, ...]) -> str:
+    return "".join(f"<li>{_CHECK_CIRCLE_SVG}<span>{item}</span></li>" for item in items)
+
+
+@st.cache_data
+def _load_asset_data_url(filename: str) -> Optional[str]:
+    """Load an image asset under assets/ as a base64 data URL."""
+    project_root = Path(__file__).resolve().parents[3]
+    img_path = project_root / "assets" / filename
+    if not img_path.exists():
+        return None
+    try:
+        ext = img_path.suffix.lower().lstrip(".") or "png"
+        mime = "jpeg" if ext in ("jpg", "jpeg") else ext
+        encoded = base64.b64encode(img_path.read_bytes()).decode("ascii")
+        return f"data:image/{mime};base64,{encoded}"
+    except OSError:
+        return None
+
+
+def _load_hero_robot_data_url() -> Optional[str]:
+    """Load the feathered hero robot artwork (assets/hero_robot.png) as a data URL."""
+    return _load_asset_data_url("hero_robot.png")
+
+
+_CHECK_CIRCLE_SVG = """<svg class="about-check-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.8"/><path d="M7.5 12.2l3 3 6-6.2" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+
+_LIGHTBULB_SVG = """<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.9 1.1 1 1.7l.1.5h5l.1-.5c.1-.6.5-1.3 1-1.7A6 6 0 0 0 12 3Z" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56,189,248,0.16)"/><path d="M12 1v1M4.2 4.2l.8.8M19.8 4.2l-.8.8M2 10h1M21 10h1" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></svg>"""
+
+_WORKFLOW_STEPS = (
+    (
+        "1",
+        """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 9.5a5.5 4.5 0 1 0-9.7 2.9L4 15.5l3.2-.8c.7.2 1.5.3 2.3.3 2.7 0 5-2 5-5.5Z" fill="#7dd3fc" opacity="0.9"/><path d="M15.5 9c3.1 0 5.5 2 5.5 4.4 0 1-.4 1.9-1.1 2.7l.6 2.4-2.5-.6c-.8.3-1.6.5-2.5.5-2.8 0-5.1-1.6-5.4-3.7" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56,189,248,0.25)"/></svg>""",
+        "Choose Interview Type",
+        "Select an HR Mock Interview or a Technical Interview.",
+    ),
+    (
+        "2",
+        """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#7dd3fc"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/></svg>""",
+        "Conduct the Interview",
+        "Answer questions in an interactive interview environment.",
+    ),
+    (
+        "3",
+        """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5" stroke="#7dd3fc" stroke-width="2" fill="rgba(56,189,248,0.14)"/><path d="M7 13l3.2-3.2 2.4 2.4L17 7.8" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 20h6M12 17v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Performance Analysis",
+        "Analyse speech indicators, observable visual cues, and technical answer evaluation.",
+    ),
+    (
+        "4",
+        """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h8l4 4v14a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 21V4.5A1.5 1.5 0 0 1 6 3Z" fill="rgba(125,211,252,0.88)" stroke="#38bdf8" stroke-width="1.4"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4.5" stroke="#0c4a6e" stroke-width="1.9" stroke-linecap="round"/></svg>""",
+        "Results &amp; Feedback",
+        "Review your performance score, feedback, and improvement areas.",
+    ),
+    (
+        "5",
+        """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9V3Z" fill="#38bdf8" opacity="0.9"/><path d="M14 2.5A8.5 8.5 0 0 1 21.5 10H14V2.5Z" fill="#bae6fd"/></svg>""",
+        "Track Your Progress",
+        "Compare attempts and monitor progress through the Personal Progress Dashboard.",
+    ),
+)
+
+_WORKFLOW_ARROW_SVG = """<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15M13.5 6.5L19.5 12l-6 5.5" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>"""
+
+_ABOUT_DIFF_CARDS = (
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-8 1.3-8 4v2h10v-2c0-1.2.4-2.3 1.2-3.1-.4-.1-.8-.9-3.2-.9Zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h7v-2c0-2.7-5.3-4-8-4Z" fill="#38bdf8"/></svg>""",
+        "Interactive Interviews",
+        "Separate HR and Technical mock interview experiences.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h2M6.5 8.5v7M10 5v14M13.5 8v8M17 10v4M20.5 12H21" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/></svg>""",
+        "Multimodal Analysis",
+        "Audio analysis and video-based visual analysis for a comprehensive evaluation.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="14" width="3.5" height="6.5" rx="1" fill="#38bdf8"/><rect x="8.8" y="11" width="3.5" height="9.5" rx="1" fill="#38bdf8"/><rect x="14.6" y="7" width="3.5" height="13.5" rx="1" fill="#7dd3fc"/><path d="M4 11l5-4 4 2 7-5" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Progress Tracking",
+        "Personal interview history, score trends, and previous-attempt comparisons.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2.5h8l4.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5Z" fill="rgba(56,189,248,0.85)" stroke="#7dd3fc" stroke-width="1.2"/><text x="6.6" y="16" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" fill="#03122b">PDF</text></svg>""",
+        "Detailed Reports",
+        "Downloadable interview performance reports in PDF format.",
+    ),
+)
+
+_AUDIENCE_ITEMS = (
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3L2 8l10 5 10-5-10-5Z" fill="rgba(56,189,248,0.3)" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/><path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5M22 9v6" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Engineering and college students preparing for placements.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Fresh graduates preparing for job interviews.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="2" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M2 18.5h20M8 15.5l-1 3M16 15.5l1 3" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Job seekers practising technical and HR questions.",
+    ),
+    (
+        """<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="8" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.14)"/><circle cx="11" cy="13" r="4.5" stroke="#7dd3fc" stroke-width="1.8"/><circle cx="11" cy="13" r="1.5" fill="#bae6fd"/><path d="M12 12l8-8M17 4h3v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Candidates who want to monitor and improve their interview performance.",
+    ),
+)
+
+
+def _go_to_auth() -> None:
+    st.session_state.splash_shown = True
+    st.session_state.auth_flash_success = None
+    st.session_state.current_page = "login"
+    scroll_to_top()
+    st.rerun()
+
+
+def _switch_public_tab(tab_name: str) -> None:
+    if tab_name in PUBLIC_TABS:
+        st.session_state.public_tab = tab_name
+        scroll_to_top()
+        st.rerun()
+
+
+def _inject_public_css(active_tab: str) -> None:
+    st.markdown(
+        f"""<div id="public-landing-styles">
+<style>
+:root {{
+    --is-bg-deep: #010617;
+    --is-bg-navy: #040d26;
+    --is-card-bg: rgba(8, 22, 52, 0.72);
+    --is-card-hover: rgba(12, 30, 68, 0.88);
+    --is-text: #f8fafc;
+    --is-text-sub: #cbd5e1;
+    --is-text-muted: #94a3b8;
+    --is-cyan: #22d3ee;
+    --is-blue: #3b82f6;
+    --is-indigo: #4f6ef7;
+    --is-border: rgba(56, 189, 248, 0.34);
+    --is-border-strong: rgba(56, 189, 248, 0.7);
+    --is-header-h: 68px;
+}}
+
+div[data-testid="stElementContainer"]:has(#public-landing-styles),
+div[data-testid="stElementContainer"]:has(#top-anchor) {{
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}}
+div[data-testid="stElementContainer"]:has(#pub-bg-decor) {{
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}}
+
+/* Hide the video robot on the public site so ONLY one crisp hero robot renders */
+#bg-video,
+#video-overlay {{
+    display: none !important;
+}}
+
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    background:
+        radial-gradient(circle at 72% 44%, rgba(6, 182, 212, 0.14) 0%, rgba(2, 12, 38, 0) 42%),
+        radial-gradient(circle at 22% 28%, rgba(79, 110, 247, 0.12) 0%, rgba(2, 8, 28, 0) 46%),
+        radial-gradient(ellipse at 50% 100%, rgba(6, 182, 212, 0.22) 0%, rgba(59, 130, 246, 0.1) 30%, rgba(1, 6, 23, 0) 65%),
+        linear-gradient(180deg, #02081c 0%, #030a22 55%, #010617 100%) !important;
+    overflow-x: hidden !important;
+}}
+
+.main .block-container,
+[data-testid="stMainBlockContainer"],
+[data-testid="block-container"],
+.block-container {{
+    max-width: 1280px !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    padding: calc(var(--is-header-h) + 1.25rem) clamp(1.25rem, 3.5vw, 3rem) 2rem clamp(1.25rem, 3.5vw, 3rem) !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+    animation: none !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    z-index: auto !important;
+}}
+
+/* Clear default Streamlit button wrapper margins */
+.st-key-public_header_bar .stButton,
+.st-key-pub_hero_ctas .stButton,
+.st-key-pub_cta_wrap .stButton {{
+    margin: 0 !important;
+    padding: 0 !important;
+}}
+.st-key-public_header_bar .stButton {{
+    width: auto !important;
+}}
+
+/* Ambient subtle glowing bottom wave horizon */
+.pub-wave-bg {{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 190px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}}
+.pub-wave-bg svg {{
+    width: 100%;
+    height: 100%;
+    display: block;
+}}
+
+/* =========================================================================
+   1. UNIFIED FIXED HEADER (matches mockup)
+   ========================================================================= */
+.st-key-public_header_bar {{
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    height: var(--is-header-h) !important;
+    z-index: 1000000 !important;
+    background: rgba(3, 10, 30, 0.86) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 clamp(1rem, 3.2vw, 3rem) !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}}
+.st-key-public_header_bar > div[data-testid="stVerticalBlock"],
+.st-key-public_header_bar div[data-testid="stHorizontalBlock"],
+.st-key-public_header_bar div[data-testid="stColumns"] {{
+    width: 100% !important;
+    max-width: 1280px !important;
+    height: var(--is-header-h) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 1rem !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+}}
+.st-key-public_header_bar [data-testid="stColumn"],
+.st-key-public_header_bar div[data-testid="column"],
+.st-key-public_header_bar [data-testid="stVerticalBlock"],
+.st-key-public_header_bar [data-testid="stElementContainer"] {{
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}}
+
+.pub-brand {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    white-space: nowrap;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    line-height: 1;
+}}
+
+/* Clean center text navigation links */
+.st-key-pub_nav_group {{
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}}
+.st-key-pub_nav_group > div[data-testid="stHorizontalBlock"] {{
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(1rem, 2.8vw, 2.6rem) !important;
+    width: auto !important;
+    height: auto !important;
+}}
+.st-key-pub_nav_group [data-testid="stColumn"] {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    justify-content: center !important;
+}}
+.st-key-pub_nav_group button {{
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #e2e8f0 !important;
+    font-size: 0.96rem !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0.01em !important;
+    padding: 0.45rem 0.25rem !important;
+    margin: 0 !important;
+    min-height: 2.2rem !important;
+    height: 2.2rem !important;
+    width: auto !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    position: relative !important;
+    transition: color 0.2s ease !important;
+}}
+.st-key-pub_nav_group button::after {{
+    content: "";
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    bottom: -1px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #0ea5e9, #22d3ee, #0ea5e9);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+}}
+.st-key-pub_nav_group button:hover {{
+    color: #ffffff !important;
+    background: transparent !important;
+    transform: none !important;
+}}
+.st-key-pub_nav_group button:hover::after {{
+    transform: scaleX(1);
+    opacity: 0.5;
+}}
+.st-key-pub_tab_{active_tab} button {{
+    color: #22d3ee !important;
+    font-weight: 600 !important;
+}}
+.st-key-pub_tab_{active_tab} button::after {{
+    transform: scaleX(1) !important;
+    opacity: 1 !important;
+}}
+
+/* Right Header Pill CTA: outlined glowing cyan pill */
+.st-key-pub_header_cta {{
+    display: flex !important;
+    justify-content: flex-end !important;
+    width: 100% !important;
+}}
+.st-key-pub_header_cta button {{
+    background: rgba(6, 22, 48, 0.65) !important;
+    border: 1.5px solid #22d3ee !important;
+    border-radius: 999px !important;
+    color: #ffffff !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0.01em !important;
+    padding: 0 1.35rem !important;
+    min-height: 2.5rem !important;
+    height: 2.5rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.1) !important;
+    transition: all 0.2s ease !important;
+}}
+.st-key-pub_header_cta button:hover {{
+    background: rgba(14, 116, 144, 0.35) !important;
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.5), inset 0 0 14px rgba(34, 211, 238, 0.18) !important;
+    transform: translateY(-1px) !important;
+}}
+
+/* =========================================================================
+   2. HERO SECTION (2-column matching exact mockup)
+   ========================================================================= */
+.pub-animate {{
+    animation: pubFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}}
+@keyframes pubFadeIn {{
+    from {{ opacity: 0; transform: translateY(10px); }}
+    to {{ opacity: 1; transform: translateY(0); }}
+}}
+
+.st-key-pub_hero_grid div[data-testid="stHorizontalBlock"],
+.st-key-pub_hero_ctas div[data-testid="stHorizontalBlock"],
+.st-key-pub_cta_wrap div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}}
+
+.st-key-pub_hero_grid {{
+    margin-top: clamp(0.4rem, 2.2vh, 1.8rem) !important;
+    margin-bottom: clamp(1rem, 2.5vh, 1.9rem) !important;
+}}
+.st-key-pub_hero_grid [data-testid="stColumn"] {{
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}}
+
+/* Purple eyebrow pill */
+.pub-pill-badge {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.36rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(30, 20, 62, 0.65);
+    border: 1px solid rgba(139, 92, 246, 0.6);
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.22);
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 1.1rem;
+}}
+
+/* Two-line bold Hero Heading */
+.pub-hero-title {{
+    font-size: clamp(2.55rem, 4.5vw, 3.85rem) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.08 !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 0.85rem 0 !important;
+    text-shadow: none !important;
+}}
+.pub-hero-title span {{
+    color: #22d3ee !important;
+    text-shadow: 0 0 26px rgba(34, 211, 238, 0.5) !important;
+}}
+.pub-hero-subtitle {{
+    font-size: clamp(1.12rem, 1.9vw, 1.38rem) !important;
+    font-weight: 700 !important;
+    color: #f1f5f9 !important;
+    text-align: left !important;
+    margin: 0 0 0.95rem 0 !important;
+}}
+.pub-hero-desc {{
+    font-size: 1rem !important;
+    line-height: 1.62 !important;
+    color: #cbd5e1 !important;
+    text-align: left !important;
+    max-width: 520px !important;
+    margin: 0 0 1.65rem 0 !important;
+}}
+
+/* Hero CTA pills side-by-side */
+.st-key-pub_hero_ctas {{
+    max-width: 495px !important;
+    width: 100% !important;
+    margin: 0 !important;
+}}
+.st-key-pub_hero_ctas > div[data-testid="stHorizontalBlock"] {{
+    gap: 0.95rem !important;
+    align-items: center !important;
+}}
+.st-key-pub_hero_cta button,
+.st-key-pub_section_cta button {{
+    background: linear-gradient(90deg, #4b6bfb 0%, #06d6f9 100%) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    color: #ffffff !important;
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    padding: 0 1.5rem !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.42) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}}
+.st-key-pub_hero_cta button:hover,
+.st-key-pub_section_cta button:hover {{
+    transform: translateY(-2px) !important;
+    filter: brightness(1.07) !important;
+    box-shadow: 0 12px 34px rgba(6, 214, 249, 0.6) !important;
+}}
+.st-key-pub_hero_explore button {{
+    background: rgba(6, 16, 40, 0.72) !important;
+    border: 1px solid rgba(148, 163, 184, 0.48) !important;
+    border-radius: 999px !important;
+    color: #f8fafc !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    padding: 0 1.35rem !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+}}
+.st-key-pub_hero_explore button:hover {{
+    background: rgba(14, 116, 144, 0.28) !important;
+    border-color: #22d3ee !important;
+    color: #ffffff !important;
+    transform: translateY(-2px) !important;
+}}
+
+/* Right Column: single seamless robot illustration (zero box border!) */
+.pub-robot-wrap {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+}}
+.pub-robot-wrap img {{
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    display: block;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    mix-blend-mode: screen;
+    user-select: none;
+    pointer-events: none;
+}}
+
+/* Bottom 4 horizontal feature highlight cards */
+.pub-bottom-cards {{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+    width: 100%;
+    margin: 0.6rem auto 0 auto;
+    position: relative;
+    z-index: 3;
+}}
+.pub-hc-card {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    background: rgba(6, 20, 48, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    min-height: 78px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.12);
+    transition: border-color 0.22s ease, transform 0.22s ease, background 0.22s ease;
+}}
+.pub-hc-card:hover {{
+    border-color: rgba(34, 211, 238, 0.78);
+    background: rgba(10, 30, 68, 0.9);
+    transform: translateY(-3px);
+}}
+.pub-hc-icon {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45));
+}}
+.pub-hc-text {{
+    text-align: left;
+    color: #f8fafc;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+}}
+
+/* =========================================================================
+   3. ABOUT, FEATURES & GUIDELINES SECTIONS
+   ========================================================================= */
+.pub-section-header {{
+    text-align: center;
+    max-width: 760px;
+    margin: 0.5rem auto 2rem auto;
+}}
+.pub-section-kicker {{
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #22d3ee;
+    margin: 0 0 0.5rem 0;
+    text-align: center;
+}}
+.pub-section-title {{
+    font-size: clamp(1.9rem, 3.6vw, 2.65rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-align: center !important;
+    margin: 0 0 0.65rem 0 !important;
+}}
+.pub-section-title span {{
+    color: #22d3ee;
+}}
+.pub-section-sub {{
+    font-size: 1rem !important;
+    line-height: 1.65 !important;
+    color: #cbd5e1 !important;
+    text-align: center !important;
+    max-width: 680px !important;
+    margin: 0 auto !important;
+}}
+.pub-grid-2 {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 1.75rem;
+}}
+.pub-grid-3 {{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.75rem;
+}}
+.pub-card {{
+    background: var(--is-card-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--is-border);
+    border-radius: 14px;
+    padding: 1.45rem 1.5rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: border-color 0.22s ease, transform 0.22s ease, background 0.22s ease;
+    text-align: left;
+}}
+.pub-card:hover {{
+    border-color: var(--is-border-strong);
+    background: var(--is-card-hover);
+    transform: translateY(-3px);
+}}
+.pub-card-icon {{
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 0.9rem;
+}}
+.pub-card-title {{
+    color: #f8fafc;
+    font-size: 1.06rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    text-align: left;
+}}
+.pub-card-text {{
+    color: #cbd5e1 !important;
+    font-size: 0.91rem !important;
+    line-height: 1.62 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.pub-guide-list {{
+    margin: 0.35rem 0 0 0;
+    padding-left: 1.2rem;
+    color: #cbd5e1;
+    font-size: 0.92rem;
+    line-height: 1.78;
+    text-align: left;
+}}
+.pub-cta-banner {{
+    text-align: center;
+    background: linear-gradient(145deg, rgba(10, 22, 46, 0.86), rgba(14, 48, 86, 0.48));
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 16px;
+    padding: 1.55rem 1.8rem 1.2rem 1.8rem;
+    margin: 0.6rem auto 1rem auto;
+    max-width: 780px;
+}}
+
+/* =========================================================================
+   ABOUT PAGE — GLASSMORPHISM, WORKFLOW, DIFFERENCE, AUDIENCE & FINAL CTA
+   ========================================================================= */
+.st-key-pub_about_hero {{
+    margin-top: clamp(0.25rem, 1.4vh, 1rem) !important;
+    margin-bottom: 0.6rem !important;
+}}
+.st-key-pub_about_hero [data-testid="stColumn"] {{
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}}
+.st-key-pub_about_hero div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}}
+.about-hero-title {{
+    font-size: clamp(2.25rem, 4.1vw, 3.35rem) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.1 !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 1rem 0 !important;
+    text-shadow: none !important;
+}}
+.about-hero-title span {{
+    color: #22d3ee !important;
+    text-shadow: 0 0 24px rgba(34, 211, 238, 0.5) !important;
+}}
+.about-hero-p {{
+    font-size: 0.99rem !important;
+    line-height: 1.66 !important;
+    color: #d6e2f0 !important;
+    text-align: left !important;
+    max-width: 600px !important;
+    margin: 0 0 0.85rem 0 !important;
+}}
+.about-wave-divider {{
+    width: 100%;
+    height: 46px;
+    margin: 0.1rem 0 1.45rem 0;
+    overflow: hidden;
+    pointer-events: none;
+}}
+.about-wave-divider svg {{
+    width: 100%;
+    height: 100%;
+    display: block;
+}}
+.about-split-grid {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.35rem;
+    align-items: stretch;
+    margin-bottom: 2.2rem;
+}}
+.about-glass-card {{
+    background: linear-gradient(155deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.74) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 18px;
+    padding: 1.7rem 1.75rem 1.55rem 1.75rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.16);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease, background 0.26s ease;
+}}
+.about-glass-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.78);
+    background: linear-gradient(155deg, rgba(14, 34, 78, 0.88) 0%, rgba(7, 22, 54, 0.84) 100%);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), 0 0 26px rgba(6, 182, 212, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.25);
+}}
+.about-card-heading {{
+    font-size: clamp(1.3rem, 2vw, 1.58rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-align: center !important;
+    margin: 0 0 1.05rem 0 !important;
+    letter-spacing: -0.01em;
+}}
+.about-card-heading span {{
+    color: #22d3ee !important;
+}}
+.about-card-body-row {{
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    flex: 1 1 auto;
+}}
+.about-card-copy {{
+    flex: 1 1 auto;
+    min-width: 0;
+}}
+.about-card-intro {{
+    color: #e2e8f0 !important;
+    font-size: 0.94rem !important;
+    line-height: 1.55 !important;
+    margin: 0 0 0.8rem 0 !important;
+    text-align: left !important;
+}}
+.about-check-list {{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.52rem;
+}}
+.about-check-list li {{
+    display: flex;
+    align-items: flex-start;
+    gap: 0.58rem;
+    color: #dce7f5;
+    font-size: 0.91rem;
+    line-height: 1.48;
+    text-align: left;
+}}
+.about-check-svg {{
+    flex-shrink: 0;
+    margin-top: 2px;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.4));
+}}
+.about-card-art {{
+    flex: 0 0 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}}
+.about-card-art img {{
+    width: 140px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45));
+    user-select: none;
+    pointer-events: none;
+}}
+.about-solution-strip {{
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.25rem;
+    padding: 0.95rem 1.15rem;
+    border-radius: 14px;
+    background: linear-gradient(90deg, rgba(14, 48, 96, 0.62) 0%, rgba(10, 28, 66, 0.54) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    transition: border-color 0.24s ease, box-shadow 0.24s ease;
+}}
+.about-glass-card:hover .about-solution-strip {{
+    border-color: rgba(34, 211, 238, 0.62);
+    box-shadow: 0 0 18px rgba(6, 182, 212, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.22);
+}}
+.about-sol-icon {{
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}}
+.about-sol-text {{
+    margin: 0 !important;
+    color: #e2e8f0 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.52 !important;
+    text-align: left !important;
+}}
+.about-sol-text strong {{
+    color: #38bdf8;
+}}
+.about-divider-heading {{
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    margin: 0.4rem 0 1.4rem 0;
+}}
+.about-divider-line {{
+    flex: 1 1 auto;
+    height: 1.5px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(34, 211, 238, 0.72), rgba(56, 189, 248, 0.08));
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+}}
+.about-divider-title {{
+    font-size: clamp(1.32rem, 2.2vw, 1.72rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+    white-space: nowrap;
+    text-align: center !important;
+    text-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+}}
+.about-divider-title span {{
+    color: #22d3ee !important;
+}}
+.about-workflow-row {{
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 2.3rem;
+}}
+.about-wf-card {{
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    background: linear-gradient(160deg, rgba(11, 28, 66, 0.78) 0%, rgba(5, 16, 40, 0.76) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 16px;
+    padding: 1.35rem 1rem 1.2rem 1rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}}
+.about-wf-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.82);
+    background: linear-gradient(160deg, rgba(16, 38, 86, 0.9) 0%, rgba(8, 24, 58, 0.86) 100%);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 22px rgba(6, 182, 212, 0.26);
+}}
+.about-wf-num {{
+    position: absolute;
+    top: 0.72rem;
+    left: 0.75rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.25);
+    border: 1px solid rgba(56, 189, 248, 0.6);
+    color: #e0f2fe;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+}}
+.about-wf-icon {{
+    margin: 0.7rem 0 0.85rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.42));
+}}
+.about-wf-title {{
+    color: #ffffff;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 0.48rem 0;
+}}
+.about-wf-desc {{
+    color: #cbd5e1 !important;
+    font-size: 0.82rem !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}}
+.about-wf-arrow {{
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.6));
+}}
+.about-diff-grid {{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 2.25rem;
+}}
+.about-diff-card {{
+    background: linear-gradient(155deg, rgba(10, 26, 62, 0.76) 0%, rgba(5, 16, 40, 0.72) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 16px;
+    padding: 1.35rem 1.3rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}}
+.about-diff-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.82);
+    background: linear-gradient(155deg, rgba(15, 36, 82, 0.88) 0%, rgba(8, 24, 58, 0.84) 100%);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.24);
+}}
+.about-diff-icon {{
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.9rem;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.3));
+}}
+.about-diff-title {{
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 0.42rem 0;
+    text-align: left;
+}}
+.about-diff-desc {{
+    color: #cbd5e1 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.54 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.about-audience-panel {{
+    background: linear-gradient(135deg, rgba(11, 28, 66, 0.78) 0%, rgba(6, 18, 44, 0.74) 55%, rgba(16, 40, 88, 0.68) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 20px;
+    padding: 1.8rem 1.9rem 1.65rem 1.9rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.16);
+    margin-bottom: 1.8rem;
+}}
+.about-audience-heading {{
+    font-size: clamp(1.38rem, 2.3vw, 1.8rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-align: center !important;
+    margin: 0 0 1.45rem 0 !important;
+}}
+.about-audience-heading span {{
+    color: #22d3ee !important;
+}}
+.about-audience-row {{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+}}
+.about-audience-item {{
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.7rem;
+    border-right: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 12px;
+    transition: transform 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
+}}
+.about-audience-item:last-child {{
+    border-right: none;
+}}
+.about-audience-item:hover {{
+    transform: translateY(-3px);
+    background: rgba(56, 189, 248, 0.08);
+    box-shadow: 0 10px 24px rgba(6, 182, 212, 0.14);
+}}
+.about-aud-icon {{
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+}}
+.about-aud-text {{
+    color: #dce7f5 !important;
+    font-size: 0.89rem !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}}
+.st-key-about_cta_shell {{
+    background: linear-gradient(125deg, rgba(12, 34, 78, 0.82) 0%, rgba(7, 22, 54, 0.8) 55%, rgba(12, 54, 96, 0.72) 100%) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(34, 211, 238, 0.48) !important;
+    border-radius: 20px !important;
+    padding: 1.75rem 2.1rem !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 0 32px rgba(6, 182, 212, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+    margin: 0 0 1.2rem 0 !important;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}}
+.st-key-about_cta_shell:hover {{
+    transform: translateY(-2px) !important;
+    border-color: rgba(34, 211, 238, 0.82) !important;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 40px rgba(6, 182, 212, 0.3) !important;
+}}
+.st-key-about_cta_shell div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    align-items: center !important;
+}}
+.about-cta-heading {{
+    color: #ffffff !important;
+    font-size: clamp(1.32rem, 2.2vw, 1.72rem) !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.about-cta-heading span {{
+    color: #22d3ee !important;
+}}
+.st-key-about_cta_btn button {{
+    background: linear-gradient(90deg, #4b6bfb 0%, #06d6f9 100%) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    color: #ffffff !important;
+    font-size: 0.98rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    padding: 0 2rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.45) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease !important;
+}}
+.st-key-about_cta_btn button:hover {{
+    transform: translateY(-2px) !important;
+    filter: brightness(1.07) !important;
+    box-shadow: 0 12px 34px rgba(6, 214, 249, 0.65) !important;
+}}
+.st-key-about_cta_btn .stButton {{
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 0 !important;
+}}
+
+@media (max-width: 1100px) {{
+    .about-workflow-row {{
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.95rem;
+    }}
+    .about-wf-card {{
+        flex: 1 1 210px;
+    }}
+    .about-wf-arrow {{
+        display: none;
+    }}
+    .about-diff-grid {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }}
+    .about-audience-row {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }}
+    .about-audience-item {{
+        border-right: none;
+    }}
+}}
+@media (max-width: 900px) {{
+    .about-split-grid {{
+        grid-template-columns: 1fr;
+    }}
+    .about-divider-title {{
+        white-space: normal;
+    }}
+}}
+@media (max-width: 640px) {{
+    .about-card-body-row {{
+        flex-direction: column;
+        align-items: flex-start;
+    }}
+    .about-card-art {{
+        align-self: center;
+    }}
+    .about-diff-grid,
+    .about-audience-row {{
+        grid-template-columns: 1fr;
+    }}
+    .about-hero-title, .about-hero-p, .about-cta-heading {{
+        text-align: center !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }}
+    .st-key-about_cta_btn .stButton {{
+        justify-content: center !important;
+    }}
+    .st-key-about_cta_btn button {{
+        margin: 0.6rem auto 0 auto !important;
+    }}
+}}
+@media (prefers-reduced-motion: reduce) {{
+    .about-glass-card,
+    .about-wf-card,
+    .about-diff-card,
+    .about-audience-item,
+    .about-solution-strip,
+    .st-key-about_cta_shell,
+    .st-key-about_cta_btn button,
+    .pub-animate {{
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }}
+}}
+
+/* =========================================================================
+   FEATURES PAGE — HERO, 2-COLUMN GLASSMORPHISM CARDS & FINAL CTA
+   ========================================================================= */
+.st-key-pub_feat_hero {{
+    margin-top: clamp(0.25rem, 1.3vh, 1rem) !important;
+    margin-bottom: 0.45rem !important;
+}}
+.st-key-pub_feat_hero [data-testid="stColumn"] {{
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}}
+.st-key-pub_feat_hero div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}}
+.feat-hero-title {{
+    font-size: clamp(2.15rem, 3.9vw, 3.2rem) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.12 !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 0.9rem 0 !important;
+    text-shadow: none !important;
+}}
+.feat-hero-title span {{
+    color: #22d3ee !important;
+    text-shadow: 0 0 24px rgba(34, 211, 238, 0.5) !important;
+}}
+.feat-hero-desc {{
+    font-size: 0.99rem !important;
+    line-height: 1.62 !important;
+    color: #d6e2f0 !important;
+    text-align: left !important;
+    max-width: 540px !important;
+    margin: 0 0 1.4rem 0 !important;
+}}
+.st-key-feat_hero_cta .stButton {{
+    display: flex !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+}}
+.st-key-feat_hero_cta button,
+.st-key-feat_cta_btn button {{
+    background: linear-gradient(90deg, #4b6bfb 0%, #06d6f9 100%) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    color: #ffffff !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    min-height: 52px !important;
+    height: 52px !important;
+    padding: 0 2rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.44) !important;
+    transition: transform 0.24s ease, box-shadow 0.24s ease, filter 0.24s ease !important;
+}}
+.st-key-feat_hero_cta button:hover,
+.st-key-feat_cta_btn button:hover {{
+    transform: translateY(-2px) !important;
+    filter: brightness(1.07) !important;
+    box-shadow: 0 12px 34px rgba(6, 214, 249, 0.65) !important;
+}}
+.feat-section-sub {{
+    color: #cbd5e1 !important;
+    font-size: 0.97rem !important;
+    text-align: center !important;
+    margin: -0.95rem auto 1.35rem auto !important;
+    max-width: 680px !important;
+}}
+.feat-grid-2 {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.3rem;
+    align-items: stretch;
+    margin-bottom: 1.35rem;
+}}
+.feat-grid-main {{
+    margin-bottom: 2rem;
+}}
+.feat-card {{
+    background: linear-gradient(155deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.74) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 18px;
+    padding: 1.45rem 1.55rem 1.4rem 1.55rem;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}}
+.feat-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.8);
+    background: linear-gradient(155deg, rgba(14, 34, 80, 0.88) 0%, rgba(7, 22, 54, 0.84) 100%);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), 0 0 26px rgba(6, 182, 212, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.24);
+}}
+.feat-card-hr {{
+    background: linear-gradient(135deg, rgba(18, 42, 92, 0.82) 0%, rgba(8, 22, 56, 0.78) 100%);
+    border-color: rgba(96, 165, 250, 0.45);
+}}
+.feat-card-tech {{
+    background: linear-gradient(135deg, rgba(16, 28, 72, 0.82) 0%, rgba(22, 20, 62, 0.78) 100%);
+    border-color: rgba(129, 140, 248, 0.45);
+}}
+.feat-card-header {{
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    margin-bottom: 0.95rem;
+}}
+.feat-icon-badge {{
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.32));
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}}
+.feat-card:hover .feat-icon-badge {{
+    transform: translateY(-2px);
+    border-color: rgba(34, 211, 238, 0.72);
+}}
+.feat-card-titles {{
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}}
+.feat-card-title {{
+    color: #ffffff;
+    font-size: 1.24rem;
+    font-weight: 800;
+    line-height: 1.22;
+    margin: 0 0 0.22rem 0;
+    text-align: left;
+}}
+.feat-card-sub {{
+    color: #cbd5e1 !important;
+    font-size: 0.89rem !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.feat-card-body {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex: 1 1 auto;
+}}
+.feat-card-list-wrap {{
+    flex: 1 1 auto;
+    min-width: 0;
+}}
+.feat-card-art {{
+    flex: 0 0 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}}
+.feat-card-art img {{
+    width: 170px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.34));
+    transition: transform 0.26s ease, filter 0.26s ease;
+    user-select: none;
+    pointer-events: none;
+}}
+.feat-card:hover .feat-card-art img,
+.feat-card:hover .feat-gauge-svg {{
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.52));
+}}
+.feat-gauge-svg {{
+    display: block;
+    transition: transform 0.26s ease, filter 0.26s ease;
+}}
+.st-key-feat_cta_shell {{
+    background: linear-gradient(120deg, rgba(16, 40, 88, 0.84) 0%, rgba(7, 22, 54, 0.82) 55%, rgba(14, 52, 98, 0.78) 100%) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(56, 189, 248, 0.48) !important;
+    border-radius: 22px !important;
+    padding: 1.55rem 2.2rem !important;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46), 0 0 34px rgba(6, 182, 212, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+    margin: 0.3rem 0 1.4rem 0 !important;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}}
+.st-key-feat_cta_shell:hover {{
+    transform: translateY(-2px) !important;
+    border-color: rgba(34, 211, 238, 0.84) !important;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5), 0 0 42px rgba(6, 182, 212, 0.32) !important;
+}}
+.st-key-feat_cta_shell div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    align-items: center !important;
+}}
+.feat-cta-target {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid rgba(56, 189, 248, 0.26);
+    padding-right: 1.2rem;
+}}
+.feat-cta-target img {{
+    width: 112px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.48));
+}}
+.feat-cta-copy {{
+    text-align: center;
+    padding: 0 0.6rem;
+}}
+.feat-cta-title {{
+    color: #ffffff !important;
+    font-size: clamp(1.45rem, 2.5vw, 1.9rem) !important;
+    font-weight: 800 !important;
+    margin: 0 0 0.3rem 0 !important;
+    text-align: center !important;
+}}
+.feat-cta-sub {{
+    color: #d6e2f0 !important;
+    font-size: 1rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+}}
+.st-key-feat_cta_btn .stButton {{
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 0 !important;
+}}
+
+@media (max-width: 980px) {{
+    .feat-grid-2 {{
+        grid-template-columns: 1fr;
+    }}
+    .feat-cta-target {{
+        border-right: none;
+        padding-right: 0;
+        margin-bottom: 0.4rem;
+    }}
+    .st-key-feat_cta_btn .stButton {{
+        justify-content: center !important;
+    }}
+}}
+@media (max-width: 640px) {{
+    .feat-card-body {{
+        flex-direction: column;
+        align-items: flex-start;
+    }}
+    .feat-card-art {{
+        align-self: center;
+    }}
+    .feat-hero-title, .feat-hero-desc {{
+        text-align: center !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }}
+    .st-key-feat_hero_cta .stButton {{
+        justify-content: center !important;
+    }}
+}}
+@media (prefers-reduced-motion: reduce) {{
+    .feat-card,
+    .feat-icon-badge,
+    .feat-card-art img,
+    .feat-gauge-svg,
+    .st-key-feat_cta_shell,
+    .st-key-feat_hero_cta button,
+    .st-key-feat_cta_btn button {{
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }}
+}}
+
+@media (max-width: 1024px) {{
+    .pub-bottom-cards {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }}
+    .pub-grid-3 {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }}
+}}
+@media (max-width: 820px) {{
+    .pub-brand-text {{ display: none; }}
+    .st-key-pub_nav_group > div[data-testid="stHorizontalBlock"] {{ gap: 0.7rem !important; }}
+    .st-key-pub_nav_group button {{ font-size: 0.85rem !important; }}
+    .st-key-pub_header_cta button {{ font-size: 0.78rem !important; padding: 0 0.8rem !important; }}
+    .pub-hero-title, .pub-hero-subtitle, .pub-hero-desc {{ text-align: center !important; margin-left: auto !important; margin-right: auto !important; }}
+    .pub-pill-badge {{ margin: 0 auto 1rem auto; }}
+    .st-key-pub_hero_ctas {{ margin: 0 auto !important; }}
+}}
+@media (max-width: 640px) {{
+    .pub-bottom-cards, .pub-grid-2, .pub-grid-3 {{ grid-template-columns: 1fr; }}
+}}
+</style>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # Ambient bottom dotted wave SVG
+    st.markdown(
+        """<div id="pub-bg-decor" class="pub-wave-bg" aria-hidden="true">
+<svg viewBox="0 0 1440 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="waveGlow1" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#6366f1" stop-opacity="0.45"/>
+<stop offset="40%" stop-color="#0ea5e9" stop-opacity="0.5"/>
+<stop offset="100%" stop-color="#22d3ee" stop-opacity="0.55"/>
+</linearGradient>
+<linearGradient id="waveFill" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/>
+<stop offset="100%" stop-color="#010617" stop-opacity="0.02"/>
+</linearGradient>
+</defs>
+<path d="M0,120 C240,190 480,60 720,125 C960,190 1200,70 1440,115 L1440,200 L0,200 Z" fill="url(#waveFill)"/>
+<path d="M0,130 C260,65 520,185 780,118 C1040,52 1260,165 1440,112" stroke="url(#waveGlow1)" stroke-width="1.6" stroke-dasharray="2 6" fill="none"/>
+<path d="M0,152 C280,95 560,200 840,136 C1120,75 1290,175 1440,132" stroke="url(#waveGlow1)" stroke-width="1.2" stroke-dasharray="2 7" fill="none" opacity="0.7"/>
+</svg>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_public_header(active_tab: str) -> None:
+    with st.container(key="public_header_bar"):
+        col_brand, col_nav, col_cta = st.columns([2.4, 4.4, 2.2], vertical_alignment="center")
+        with col_brand:
+            st.markdown(
+                f'<div class="pub-brand">{_BRAND_LOGO_SVG}'
+                '<span class="pub-brand-text">InterviewSense AI</span></div>',
+                unsafe_allow_html=True,
+            )
+        with col_nav:
+            with st.container(key="pub_nav_group"):
+                cols = st.columns(len(PUBLIC_TABS), vertical_alignment="center")
+                for col, tab_name in zip(cols, PUBLIC_TABS):
+                    with col:
+                        with st.container(key=f"pub_tab_{tab_name}"):
+                            if st.button(tab_name, key=f"btn_pub_nav_{tab_name.lower()}", type="secondary"):
+                                if active_tab != tab_name:
+                                    _switch_public_tab(tab_name)
+        with col_cta:
+            with st.container(key="pub_header_cta"):
+                if st.button("Let's Get Started →", key="btn_pub_header_cta", type="primary"):
+                    _go_to_auth()
+
+
+def _render_bottom_cta(heading: str, subtitle: str, key_suffix: str) -> None:
+    st.markdown(
+        f"""
+        <div class="pub-cta-banner">
+            <h3 style="color:#ffffff; margin:0 0 0.35rem 0; font-size:1.25rem;">{heading}</h3>
+            <p style="color:#cbd5e1; margin:0; font-size:0.94rem;">{subtitle}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    with st.container(key="pub_cta_wrap"):
+        _, c_mid, _ = st.columns([1.4, 1.4, 1.4])
+        with c_mid:
+            with st.container(key="pub_section_cta"):
+                if st.button("LET'S GET STARTED →", key=f"btn_pub_cta_{key_suffix}", type="primary"):
+                    _go_to_auth()
+
+
+def _render_public_home() -> None:
+    robot_url = _load_hero_robot_data_url()
+
+    with st.container(key="pub_hero_grid"):
+        col_left, col_right = st.columns([1.08, 1.0], gap="medium", vertical_alignment="center")
+        with col_left:
+            st.markdown(
+                f"""<div class="pub-animate">
+<div class="pub-pill-badge">{_SPARKLE_SVG}<span>AI Interview Platform</span></div>
+<h1 class="pub-hero-title">Welcome to<br/>InterviewSense <span>AI</span></h1>
+<div class="pub-hero-subtitle">Real-Time Interview Performance Analyzer</div>
+<p class="pub-hero-desc">Practice HR and Technical interviews in a realistic environment, receive detailed performance analysis, and track your progress over time.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+
+            with st.container(key="pub_hero_ctas"):
+                c1, c2 = st.columns([1.18, 1.0], vertical_alignment="center")
+                with c1:
+                    with st.container(key="pub_hero_cta"):
+                        if st.button("LET'S GET STARTED →", key="btn_pub_hero_start", type="primary"):
+                            _go_to_auth()
+                with c2:
+                    with st.container(key="pub_hero_explore"):
+                        if st.button("▷  Explore Features", key="btn_pub_hero_explore", type="secondary"):
+                            _switch_public_tab("Features")
+
+        with col_right:
+            if robot_url:
+                st.markdown(
+                    f'<div class="pub-robot-wrap pub-animate"><img src="{robot_url}" alt="InterviewSense AI Robot Assistant"/></div>',
+                    unsafe_allow_html=True,
+                )
+
+    cards_html = "".join(
+        f'<div class="pub-hc-card"><div class="pub-hc-icon">{svg}</div><div class="pub-hc-text">{line1}<br/>{line2}</div></div>'
+        for svg, line1, line2 in _HERO_CARDS
+    )
+    st.markdown(
+        f'<div class="pub-bottom-cards pub-animate">{cards_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_public_about() -> None:
+    robot_url = _load_hero_robot_data_url()
+    clipboard_url = _load_asset_data_url("about_clipboard.png")
+    target_url = _load_asset_data_url("about_target.png")
+
+    # 2. ABOUT HERO SECTION
+    with st.container(key="pub_about_hero"):
+        col_left, col_right = st.columns([1.22, 0.92], gap="large", vertical_alignment="center")
+        with col_left:
+            st.markdown(
+                f"""<div class="pub-animate">
+<div class="pub-pill-badge">{_SPARKLE_SVG}<span>About InterviewSense AI</span></div>
+<h1 class="about-hero-title">About InterviewSense <span>AI</span></h1>
+<p class="about-hero-p">InterviewSense AI is an AI-based mock interview and performance analysis platform designed to help students and job seekers prepare for real-world interviews.</p>
+<p class="about-hero-p">The platform provides interactive HR and Technical mock interviews, analyses candidates' responses using speech and visual indicators, evaluates technical answers, and generates detailed performance feedback. With interview history, personalised progress tracking, and downloadable PDF reports, InterviewSense AI helps candidates understand their performance and continuously improve their interview skills.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+        with col_right:
+            if robot_url:
+                st.markdown(
+                    f'<div class="pub-robot-wrap pub-animate"><img src="{robot_url}" alt="InterviewSense AI Robot Assistant"/></div>',
+                    unsafe_allow_html=True,
+                )
+
+    # Subtle glowing dotted-wave separator
+    st.markdown(
+        """<div class="about-wave-divider" aria-hidden="true">
+<svg viewBox="0 0 1280 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="aboutWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#6366f1" stop-opacity="0.15"/>
+<stop offset="35%" stop-color="#0ea5e9" stop-opacity="0.65"/>
+<stop offset="70%" stop-color="#22d3ee" stop-opacity="0.72"/>
+<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.18"/>
+</linearGradient>
+</defs>
+<path d="M0,34 C220,8 440,52 680,26 C920,2 1100,48 1280,24" stroke="url(#aboutWaveGrad)" stroke-width="1.6" stroke-dasharray="2 6" fill="none"/>
+<path d="M0,44 C260,18 520,56 760,34 C990,14 1140,46 1280,36" stroke="url(#aboutWaveGrad)" stroke-width="1.2" stroke-dasharray="2 7" fill="none" opacity="0.65"/>
+</svg>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 3. WHY WE BUILT INTERVIEWSENSE AI & OUR OBJECTIVE
+    clipboard_html = (
+        f'<div class="about-card-art"><img src="{clipboard_url}" alt="Glowing interview checklist clipboard"/></div>'
+        if clipboard_url
+        else ""
+    )
+    target_html = (
+        f'<div class="about-card-art"><img src="{target_url}" alt="Glowing target objective"/></div>'
+        if target_url
+        else ""
+    )
+
+    st.markdown(
+        f"""<div class="about-split-grid pub-animate">
+<div class="about-glass-card">
+<h2 class="about-card-heading">Why We Built InterviewSense <span>AI</span></h2>
+<div class="about-card-body-row">
+<div class="about-card-copy">
+<p class="about-card-intro">Many students and job seekers face difficulties preparing for interviews because they lack:</p>
+<ul class="about-check-list">
+<li>{_CHECK_CIRCLE_SVG}<span>Opportunities to practise realistic interviews.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Confidence when answering interview questions.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Detailed feedback on their responses.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Understanding of their communication and presentation.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>A structured way to monitor their improvement.</span></li>
+</ul>
+</div>
+{clipboard_html}
+</div>
+<div class="about-solution-strip">
+<div class="about-sol-icon">{_LIGHTBULB_SVG}</div>
+<p class="about-sol-text"><strong>Our Solution:</strong> InterviewSense AI brings interview practice and performance analysis together in one platform, allowing candidates to practise, evaluate their performance, and identify areas for improvement.</p>
+</div>
+</div>
+<div class="about-glass-card">
+<h2 class="about-card-heading">Our <span>Objective</span></h2>
+<div class="about-card-body-row">
+<div class="about-card-copy">
+<p class="about-card-intro">Our objective is to provide an interactive and accessible interview preparation environment that helps candidates:</p>
+<ul class="about-check-list">
+<li>{_CHECK_CIRCLE_SVG}<span>Improve interview communication.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Practise HR and Technical questions.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Understand their strengths and weaknesses.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Receive structured performance feedback.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Track progress across multiple attempts.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Prepare more effectively for real-world interviews.</span></li>
+</ul>
+</div>
+{target_html}
+</div>
+</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 4. HOW INTERVIEWSENSE AI WORKS
+    workflow_parts = []
+    for idx, (num, icon_svg, title, desc) in enumerate(_WORKFLOW_STEPS):
+        workflow_parts.append(
+            f'<div class="about-wf-card">'
+            f'<div class="about-wf-num">{num}</div>'
+            f'<div class="about-wf-icon">{icon_svg}</div>'
+            f'<div class="about-wf-title">{title}</div>'
+            f'<p class="about-wf-desc">{desc}</p>'
+            f'</div>'
+        )
+        if idx < len(_WORKFLOW_STEPS) - 1:
+            workflow_parts.append(f'<div class="about-wf-arrow">{_WORKFLOW_ARROW_SVG}</div>')
+    workflow_html = "".join(workflow_parts)
+
+    st.markdown(
+        f"""<div class="pub-animate">
+<div class="about-divider-heading">
+<div class="about-divider-line"></div>
+<h2 class="about-divider-title">How InterviewSense <span>AI</span> Works</h2>
+<div class="about-divider-line"></div>
+</div>
+<div class="about-workflow-row">{workflow_html}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 5. WHAT MAKES INTERVIEWSENSE AI DIFFERENT?
+    diff_html = "".join(
+        f'<div class="about-diff-card">'
+        f'<div class="about-diff-icon">{icon_svg}</div>'
+        f'<div class="about-diff-title">{title}</div>'
+        f'<p class="about-diff-desc">{desc}</p>'
+        f'</div>'
+        for icon_svg, title, desc in _ABOUT_DIFF_CARDS
+    )
+
+    st.markdown(
+        f"""<div class="pub-animate">
+<div class="about-divider-heading">
+<div class="about-divider-line"></div>
+<h2 class="about-divider-title">What Makes InterviewSense <span>AI</span> Different?</h2>
+<div class="about-divider-line"></div>
+</div>
+<div class="about-diff-grid">{diff_html}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 6. DESIGNED FOR ASPIRING PROFESSIONALS
+    audience_html = "".join(
+        f'<div class="about-audience-item">'
+        f'<div class="about-aud-icon">{icon_svg}</div>'
+        f'<p class="about-aud-text">{text}</p>'
+        f'</div>'
+        for icon_svg, text in _AUDIENCE_ITEMS
+    )
+
+    st.markdown(
+        f"""<div class="about-audience-panel pub-animate">
+<h2 class="about-audience-heading">Designed for <span>Aspiring Professionals</span></h2>
+<div class="about-audience-row">{audience_html}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 7. FINAL CALL-TO-ACTION
+    with st.container(key="about_cta_shell"):
+        c_text, c_btn = st.columns([1.8, 1.0], vertical_alignment="center")
+        with c_text:
+            st.markdown(
+                '<h3 class="about-cta-heading">Ready to improve your <span>interview skills?</span></h3>',
+                unsafe_allow_html=True,
+            )
+        with c_btn:
+            with st.container(key="about_cta_btn"):
+                if st.button("Let's Get Started →", key="btn_pub_cta_about", type="primary"):
+                    _go_to_auth()
+
+
+def _render_feat_card(
+    icon_svg: str,
+    title: str,
+    subtitle: str,
+    bullets: tuple[str, ...],
+    art_html: str,
+    extra_class: str = "",
+) -> str:
+    sub_html = f'<p class="feat-card-sub">{subtitle}</p>' if subtitle else ""
+    cls = f"feat-card {extra_class}".strip()
+    return (
+        f'<div class="{cls}">'
+        f'<div class="feat-card-header">'
+        f'<div class="feat-icon-badge">{icon_svg}</div>'
+        f'<div class="feat-card-titles">'
+        f'<div class="feat-card-title">{title}</div>'
+        f'{sub_html}'
+        f'</div>'
+        f'</div>'
+        f'<div class="feat-card-body">'
+        f'<div class="feat-card-list-wrap"><ul class="about-check-list">{_render_feat_bullets(bullets)}</ul></div>'
+        f'<div class="feat-card-art">{art_html}</div>'
+        f'</div>'
+        f'</div>'
+    )
+
+
+def _render_public_features() -> None:
+    robot_url = _load_hero_robot_data_url()
+    target_url = _load_asset_data_url("about_target.png")
+
+    def _img_tag(filename: str, alt: str) -> str:
+        url = _load_asset_data_url(filename)
+        return f'<img src="{url}" alt="{alt}"/>' if url else ""
+
+    # 3. HERO SECTION
+    with st.container(key="pub_feat_hero"):
+        col_left, col_right = st.columns([1.18, 0.96], gap="large", vertical_alignment="center")
+        with col_left:
+            st.markdown(
+                f"""<div class="pub-animate">
+<div class="pub-pill-badge">{_SPARKLE_SVG}<span>Explore Our Capabilities</span></div>
+<h1 class="feat-hero-title">Powerful Features for<br/>Smarter Interview <span>Preparation</span></h1>
+<p class="feat-hero-desc">Everything you need to practise interviews, analyse your performance, identify improvement areas, and track your journey towards interview success — all in one platform.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+            with st.container(key="feat_hero_cta"):
+                if st.button("Let's Get Started →", key="btn_pub_feat_hero_cta", type="primary"):
+                    _go_to_auth()
+        with col_right:
+            if robot_url:
+                st.markdown(
+                    f'<div class="pub-robot-wrap pub-animate"><img src="{robot_url}" alt="InterviewSense AI Robot Assistant"/></div>',
+                    unsafe_allow_html=True,
+                )
+
+    # Subtle glowing dotted-wave separator
+    st.markdown(
+        """<div class="about-wave-divider" aria-hidden="true">
+<svg viewBox="0 0 1280 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="featWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#6366f1" stop-opacity="0.18"/>
+<stop offset="35%" stop-color="#0ea5e9" stop-opacity="0.65"/>
+<stop offset="70%" stop-color="#22d3ee" stop-opacity="0.72"/>
+<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.18"/>
+</linearGradient>
+</defs>
+<path d="M0,34 C220,8 440,52 680,26 C920,2 1100,48 1280,24" stroke="url(#featWaveGrad)" stroke-width="1.6" stroke-dasharray="2 6" fill="none"/>
+<path d="M0,44 C260,18 520,56 760,34 C990,14 1140,46 1280,36" stroke="url(#featWaveGrad)" stroke-width="1.2" stroke-dasharray="2 7" fill="none" opacity="0.65"/>
+</svg>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 4. INTERACTIVE MOCK INTERVIEWS (2 side-by-side cards)
+    hr_card = _render_feat_card(
+        _FEAT_ICONS["hr"],
+        "HR Mock Interview",
+        "",
+        (
+            "Practise behavioural and general interview questions.",
+            "Answer questions in an interactive environment.",
+            "Receive communication and presentation-related feedback.",
+        ),
+        _img_tag("feat_hr.png", "HR mock interview laptop interface"),
+        extra_class="feat-card-hr",
+    )
+    tech_card = _render_feat_card(
+        _FEAT_ICONS["code"],
+        "Technical Interview",
+        "",
+        (
+            "Select technical domains and skills.",
+            "Practise questions at different difficulty levels.",
+            "Review and submit answers.",
+            "Receive concept-based evaluation and feedback.",
+        ),
+        _img_tag("feat_tech.png", "Technical interview coding laptop interface"),
+        extra_class="feat-card-tech",
+    )
+    st.markdown(
+        f"""<div class="pub-animate">
+<div class="about-divider-heading">
+<div class="about-divider-line"></div>
+<h2 class="about-divider-title">Interactive <span>Mock Interviews</span></h2>
+<div class="about-divider-line"></div>
+</div>
+<p class="feat-section-sub">Practise real interview scenarios with interactive HR and Technical interviews.</p>
+<div class="feat-grid-2">{hr_card}{tech_card}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 5–10. SIX CORE FEATURE CARDS (3 rows x 2 cols, equal height)
+    audio_card = _render_feat_card(
+        _FEAT_ICONS["mic"],
+        "Audio Analysis",
+        "Understand your speaking performance through detailed speech analysis.",
+        (
+            "Speech-to-text transcription",
+            "Word count &amp; speaking rate (WPM)",
+            "Filler-word detection",
+            "Pause-related indicators",
+            "Fluency measurements",
+        ),
+        _img_tag("feat_audio.png", "Audio waveform and microphone analysis interface"),
+    )
+    video_card = _render_feat_card(
+        _FEAT_ICONS["camera"],
+        "Video-Based Visual Analysis",
+        "Analyse your visual presentation using observable indicators.",
+        (
+            "Face and landmark detection",
+            "Head-pose indicators",
+            "Gaze and iris-related indicators",
+            "Posture-related observations",
+            "Visual feedback during interview analysis",
+        ),
+        _img_tag("feat_video.png", "Webcam and computer vision framing interface"),
+    )
+    eval_card = _render_feat_card(
+        _FEAT_ICONS["eval"],
+        "Technical Answer Evaluation",
+        "Evaluate your technical knowledge with concept-based analysis.",
+        (
+            "Concept-based answer matching",
+            "Answer relevance and correctness",
+            "Completeness and explanation quality",
+            "Identification of missing concepts",
+            "Skill-wise performance feedback",
+        ),
+        _img_tag("feat_eval.png", "Technical code and rubric evaluation interface"),
+    )
+    scoring_card = _render_feat_card(
+        _FEAT_ICONS["star"],
+        "Performance Scoring &amp; Feedback",
+        "Turn every answer into an opportunity to improve.",
+        (
+            "Overall interview score",
+            "Individual technical question scores",
+            "Performance summaries",
+            "Identified strengths",
+            "Improvement suggestions and feedback",
+        ),
+        _ILLUSTRATIVE_GAUGE_SVG,
+    )
+    dash_card = _render_feat_card(
+        _FEAT_ICONS["dash"],
+        "Personal Progress Dashboard",
+        "Track your interview journey and see real improvement over time.",
+        (
+            "Complete interview history",
+            "Overall performance statistics",
+            "Score trend graphs",
+            "HR vs Technical comparisons",
+            "Previous-attempt comparisons",
+            "Personalised observations &amp; recommendations",
+        ),
+        _img_tag("feat_dash.png", "Personal progress dashboard trend chart"),
+    )
+    pdf_card = _render_feat_card(
+        _FEAT_ICONS["pdf"],
+        "Downloadable PDF Reports",
+        "Take your results with you in a structured report format.",
+        (
+            "Downloadable HR interview reports",
+            "Downloadable Technical interview reports",
+            "Performance scores and question details",
+            "Feedback and improvement suggestions",
+            "Structured and easy-to-read PDF reports",
+        ),
+        _img_tag("feat_pdf.png", "Downloadable PDF interview report"),
+    )
+
+    st.markdown(
+        f"""<div class="feat-grid-2 feat-grid-main pub-animate">
+{audio_card}{video_card}{eval_card}{scoring_card}{dash_card}{pdf_card}
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 11. FINAL CTA BANNER
+    with st.container(key="feat_cta_shell"):
+        c_art, c_copy, c_btn = st.columns([0.85, 2.2, 1.15], vertical_alignment="center")
+        with c_art:
+            if target_url:
+                st.markdown(
+                    f'<div class="feat-cta-target"><img src="{target_url}" alt="Glowing target goal"/></div>',
+                    unsafe_allow_html=True,
+                )
+        with c_copy:
+            st.markdown(
+                """<div class="feat-cta-copy">
+<h3 class="feat-cta-title">Your Next Interview Starts Here.</h3>
+<p class="feat-cta-sub">Practise. Analyse. Improve. Succeed.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+        with c_btn:
+            with st.container(key="feat_cta_btn"):
+                if st.button("Let's Get Started →", key="btn_pub_cta_features", type="primary"):
+                    _go_to_auth()
+
+
+def _render_public_guidelines() -> None:
+    st.markdown(
+        """
+        <div class="pub-animate">
+            <div class="pub-section-header">
+                <div class="pub-section-kicker">Candidate Guide</div>
+                <h2 class="pub-section-title">Welcome to InterviewSense <span>AI</span></h2>
+                <p class="pub-section-sub">
+                    Follow these guidelines for a smooth, accurate, and productive mock interview experience.
+                </p>
+            </div>
+            <div class="pub-grid-3">
+                <div class="pub-card">
+                    <div class="pub-card-icon">🛠️</div>
+                    <div class="pub-card-title">Before Starting</div>
+                    <ul class="pub-guide-list">
+                        <li>Choose a quiet environment.</li>
+                        <li>Ensure your microphone is working.</li>
+                        <li>Ensure your webcam is available where required.</li>
+                        <li>Maintain a stable internet connection for online speech recognition.</li>
+                        <li>Allow the required browser permissions.</li>
+                    </ul>
+                </div>
+                <div class="pub-card">
+                    <div class="pub-card-icon">🎤</div>
+                    <div class="pub-card-title">During the Interview</div>
+                    <ul class="pub-guide-list">
+                        <li>Listen carefully to each question.</li>
+                        <li>Answer clearly and naturally.</li>
+                        <li>Avoid unnecessary interruptions.</li>
+                        <li>Provide relevant and complete responses.</li>
+                        <li>Follow the application's instructions.</li>
+                    </ul>
+                </div>
+                <div class="pub-card">
+                    <div class="pub-card-icon">📊</div>
+                    <div class="pub-card-title">After the Interview</div>
+                    <ul class="pub-guide-list">
+                        <li>Review your performance score.</li>
+                        <li>Read your feedback.</li>
+                        <li>Identify areas for improvement.</li>
+                        <li>Download your PDF report.</li>
+                        <li>Track your progress through the dashboard.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    _render_bottom_cta(
+        "All set to begin?",
+        "Proceed to Login or Registration to start your next practice session.",
+        "guidelines",
+    )
+
+
+def render_public_landing_page() -> None:
+    """Render the public website (Home, About, Features, Guidelines)."""
+    st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
+    active_tab = st.session_state.get("public_tab", "Home")
+    if active_tab not in PUBLIC_TABS:
+        active_tab = "Home"
+        st.session_state.public_tab = "Home"
+
+    _inject_public_css(active_tab)
+    _render_public_header(active_tab)
+
+    if active_tab == "Home":
+        _render_public_home()
+    elif active_tab == "About":
+        _render_public_about()
+    elif active_tab == "Features":
+        _render_public_features()
+    elif active_tab == "Guidelines":
+        _render_public_guidelines()

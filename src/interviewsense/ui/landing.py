@@ -360,25 +360,13 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {{
     )
 
     with st.container(key="top_header_bar"):
-        col_brand, col_nav, col_user = st.columns([2.1, 4.4, 2.5], vertical_alignment="center")
+        col_brand, col_user = st.columns([5.5, 3.5], vertical_alignment="center")
         with col_brand:
             st.markdown(
                 '<div class="nav-brand"><span class="nav-brand-dot"></span>'
-                '<span class="nav-brand-text">InterviewSense AI</span></div>',
+                '<span class="nav-brand-text">InterviewSense <span style="color:#38bdf8;">AI</span></span></div>',
                 unsafe_allow_html=True,
             )
-
-        with col_nav:
-            with st.container(key="nav_links_group"):
-                nav_cols = st.columns(4, vertical_alignment="center")
-                for col, tab_name in zip(nav_cols, ("Home", "About", "Features", "Guidelines")):
-                    with col:
-                        with st.container(key=f"nav_tab_{tab_name}"):
-                            if st.button(tab_name, key=f"btn_nav_{tab_name.lower()}", type="secondary"):
-                                if st.session_state.get("current_tab") != tab_name:
-                                    st.session_state.current_tab = tab_name
-                                    scroll_to_top()
-                                    st.rerun()
 
         with col_user:
             if display_name is not None:
@@ -400,8 +388,10 @@ div[data-testid="stElementContainer"]:has(#landing-page-marker) {{
 
 
 def render_landing_page():
+    """Render the private authenticated InterviewSense AI application Home page."""
     st.markdown('<div id="top-anchor"></div><div id="landing-page-marker"></div>', unsafe_allow_html=True)
     scroll_to_top()
+    st.session_state.current_tab = "Home"
     _render_unified_navbar()
 
     if st.session_state.current_tab == "Home":

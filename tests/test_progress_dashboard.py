@@ -330,6 +330,8 @@ class TestProgressDashboardUI(unittest.TestCase):
         self._tmp_dir.cleanup()
 
     def _login(self, at: AppTest) -> None:
+        at.session_state["splash_shown"] = True
+        at.session_state["current_page"] = "login"
         at.run()
         at.text_input(key="login_email_input").set_value("dash@example.com")
         at.text_input(key="login_password_input").set_value("DashPass12")
