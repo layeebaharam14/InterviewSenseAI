@@ -20,6 +20,7 @@ from typing import Any, Optional
 from .connection import (
     DatabaseError,
     DuplicateEmailError,
+    DuplicateRunError,
     PathLike,
     RecordNotFoundError,
     use_connection,
@@ -105,6 +106,14 @@ def _user_columns(include_password_hash: bool) -> str:
 def _is_unique_email_error(exc: sqlite3.IntegrityError) -> bool:
     msg = str(exc).lower()
     return "unique constraint failed" in msg and "users.email" in msg
+
+
+def _is_unique_run_error(exc: sqlite3.IntegrityError) -> bool:
+    msg = str(exc).lower()
+    return (
+        "unique constraint failed" in msg
+        and "interview_sessions.run_id" in msg
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -271,6 +280,7 @@ def create_interview_session(
     status: str = "in_progress",
     total_score: Optional[float] = None,
     feedback_summary: Optional[str] = None,
+    run_id: Optional[str] = None,
     db_path: Optional[PathLike] = None,
     conn: Optional[sqlite3.Connection] = None,
 ) -> dict[str, Any]:
@@ -279,6 +289,9 @@ def create_interview_session(
     clean_type = _validate_interview_type(interview_type)
     clean_status = _validate_status(status)
     clean_score = _validate_score(total_score, "total_score")
+    clean_run_id = (
+        _normalize_required_text(run_id, "run_id") if run_id is not None else None
+    )
     created_at = _utc_now_iso()
     clean_date = (
         _normalize_required_text(interview_date, "interview_date")
@@ -292,9 +305,9 @@ def create_interview_session(
                 """
                 INSERT INTO interview_sessions (
                     user_id, interview_type, interview_date,
-                    total_score, feedback_summary, status, created_at
+                    total_score, feedback_summary, status, created_at, run_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?);
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """,
                 (
                     clean_user_id,
@@ -304,6 +317,7 @@ def create_interview_session(
                     feedback_summary,
                     clean_status,
                     created_at,
+                    clean_run_id,
                 ),
             )
             session_id = cursor.lastrowid
@@ -319,12 +333,44 @@ def create_interview_session(
         )
         return dict(row)
     except sqlite3.IntegrityError as exc:
+        if _is_unique_run_error(exc):
+            raise DuplicateRunError(
+                "An interview session with this run_id already exists for this user and type."
+            ) from exc
         raise DatabaseError(
             "Unable to create interview session: invalid user reference or constraint violation."
         ) from exc
     except sqlite3.Error as exc:
         logger.error("Database error while creating interview session.")
         raise DatabaseError("Unable to create interview session.") from exc
+
+
+def get_interview_session_by_run_id(
+    user_id: int,
+    interview_type: str,
+    run_id: str,
+    *,
+    db_path: Optional[PathLike] = None,
+    conn: Optional[sqlite3.Connection] = None,
+) -> Optional[dict[str, Any]]:
+    """Retrieve a user-scoped interview session by its persistent ``run_id``."""
+    clean_user_id = _validate_positive_id(user_id, "user_id")
+    clean_type = _validate_interview_type(interview_type)
+    clean_run_id = _normalize_required_text(run_id, "run_id")
+
+    try:
+        with use_connection(conn=conn, db_path=db_path) as active_conn:
+            row = active_conn.execute(
+                """
+                SELECT * FROM interview_sessions
+                WHERE user_id = ? AND interview_type = ? AND run_id = ?;
+                """,
+                (clean_user_id, clean_type, clean_run_id),
+            ).fetchone()
+        return dict(row) if row is not None else None
+    except sqlite3.Error as exc:
+        logger.error("Database error while retrieving session by run_id.")
+        raise DatabaseError("Unable to retrieve interview session by run_id.") from exc
 
 
 def get_interview_session_by_id(

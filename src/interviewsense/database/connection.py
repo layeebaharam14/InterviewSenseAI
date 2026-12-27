@@ -36,6 +36,10 @@ class DuplicateEmailError(DatabaseError):
     """Raised when attempting to register or assign an already-used email."""
 
 
+class DuplicateRunError(DatabaseError):
+    """Raised when an interview session with the same (user_id, interview_type, run_id) exists."""
+
+
 class RecordNotFoundError(DatabaseError):
     """Raised when a required database record does not exist or is inaccessible."""
 

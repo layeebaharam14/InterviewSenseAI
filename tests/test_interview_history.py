@@ -405,6 +405,104 @@ class TestInterviewHistoryService(unittest.TestCase):
         self.assertIsNone(res)
         self.assertEqual(get_interview_sessions(self.user_a["user_id"], db_path=self.db_path), [])
 
+        # Because the transaction rolled back, run_id must remain unclaimed so retry succeeds.
+        retry = save_completed_hr_interview(
+            hr_summary,
+            run_id="rollback-run",
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+            is_complete=True,
+        )
+        self.assertIsNotNone(retry)
+        self.assertEqual(retry["status"], "completed")
+        self.assertEqual(len(get_session_answers(retry["session_id"], db_path=self.db_path)), 2)
+
+    def test_7_persistent_idempotency_survives_simulated_server_restart(self) -> None:
+        import importlib
+        import src.interviewsense.services.interview_history as ih_mod
+
+        _, _, _, hr_summary = _sample_hr_payload()
+        _, _, tech_results, tech_combined = _sample_technical_payload()
+
+        saved_hr_1 = save_completed_hr_interview(
+            hr_summary,
+            run_id="restart-hr-run",
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+        )
+        saved_tech_1 = save_completed_technical_interview(
+            tech_results,
+            run_id="restart-tech-run",
+            domain="DBMS",
+            skills=["Transactions", "SQL"],
+            difficulty="Intermediate",
+            combined_summary=tech_combined,
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+        )
+        self.assertIsNotNone(saved_hr_1)
+        self.assertIsNotNone(saved_tech_1)
+
+        # Simulate a full Python server restart by reloading the service module fresh.
+        reloaded = importlib.reload(ih_mod)
+        saved_hr_2 = reloaded.save_completed_hr_interview(
+            hr_summary,
+            run_id="restart-hr-run",
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+        )
+        saved_tech_2 = reloaded.save_completed_technical_interview(
+            tech_results,
+            run_id="restart-tech-run",
+            domain="DBMS",
+            skills=["Transactions", "SQL"],
+            difficulty="Intermediate",
+            combined_summary=tech_combined,
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+        )
+
+        self.assertEqual(saved_hr_1["session_id"], saved_hr_2["session_id"])
+        self.assertEqual(saved_tech_1["session_id"], saved_tech_2["session_id"])
+        self.assertEqual(len(get_interview_sessions(self.user_a["user_id"], db_path=self.db_path)), 2)
+
+        # Different user using the exact same run_id saves independently (user-scoped).
+        bob_same_run = reloaded.save_completed_hr_interview(
+            hr_summary,
+            run_id="restart-hr-run",
+            user_id=self.user_b["user_id"],
+            db_path=self.db_path,
+        )
+        self.assertNotEqual(bob_same_run["session_id"], saved_hr_1["session_id"])
+        self.assertEqual(len(get_interview_sessions(self.user_b["user_id"], db_path=self.db_path)), 1)
+
+    def test_8_concurrent_duplicate_run_error_recovers_existing_session(self) -> None:
+        from src.interviewsense.database import DuplicateRunError
+
+        _, _, _, hr_summary = _sample_hr_payload()
+        existing = save_completed_hr_interview(
+            hr_summary,
+            run_id="race-run",
+            user_id=self.user_a["user_id"],
+            db_path=self.db_path,
+        )
+        # Simulate another worker committing between initial lookup and INSERT
+        with mock.patch(
+            "src.interviewsense.services.interview_history._lookup_existing_saved_session",
+            side_effect=[None, existing],
+        ), mock.patch(
+            "src.interviewsense.services.interview_history.create_interview_session",
+            side_effect=DuplicateRunError("unique constraint"),
+        ):
+            recovered = save_completed_hr_interview(
+                hr_summary,
+                run_id="race-run",
+                user_id=self.user_a["user_id"],
+                db_path=self.db_path,
+            )
+        self.assertIsNotNone(recovered)
+        self.assertEqual(recovered["session_id"], existing["session_id"])
+
 
 class TestStreamlitAutoSaveIntegration(unittest.TestCase):
     """End-to-end AppTest verifying automatic saving and rerun idempotency in UI pages."""

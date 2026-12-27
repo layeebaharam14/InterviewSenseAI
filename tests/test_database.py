@@ -26,6 +26,7 @@ from src.interviewsense.database import (
     SCHEMA_VERSION,
     DatabaseError,
     DuplicateEmailError,
+    DuplicateRunError,
     RecordNotFoundError,
     add_user,
     create_interview_session,
@@ -34,6 +35,7 @@ from src.interviewsense.database import (
     get_default_db_path,
     get_index_names,
     get_interview_session_by_id,
+    get_interview_session_by_run_id,
     get_interview_sessions,
     get_session_answers,
     get_table_columns,
@@ -96,6 +98,7 @@ class TestDatabaseFoundation(unittest.TestCase):
                 "feedback_summary",
                 "status",
                 "created_at",
+                "run_id",
             },
         )
 
@@ -121,9 +124,80 @@ class TestDatabaseFoundation(unittest.TestCase):
                 "idx_interview_sessions_user_id",
                 "idx_interview_sessions_user_date",
                 "idx_interview_sessions_type",
+                "idx_interview_sessions_user_type_run_id",
                 "idx_interview_answers_session_id",
             }.issubset(indexes)
         )
+
+    def test_v1_to_v2_migration_preserves_rows_and_enforces_unique_run_id(self) -> None:
+        legacy_path = Path(self._tmp_dir.name) / "legacy_v1.db"
+        raw = sqlite3.connect(str(legacy_path))
+        try:
+            raw.execute("PRAGMA foreign_keys = ON;")
+            raw.execute(
+                """
+                CREATE TABLE users (
+                    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+                    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+                );
+                """
+            )
+            raw.execute(
+                """
+                CREATE TABLE interview_sessions (
+                    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    interview_type TEXT NOT NULL CHECK (interview_type IN ('HR', 'Technical')),
+                    interview_date TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+                    total_score REAL,
+                    feedback_summary TEXT,
+                    status TEXT NOT NULL DEFAULT 'in_progress',
+                    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+                    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+                );
+                """
+            )
+            raw.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?);",
+                ("Legacy User", "legacy@example.com", "hash-legacy"),
+            )
+            raw.execute(
+                "INSERT INTO interview_sessions (user_id, interview_type, total_score, status) VALUES (1, 'HR', 77.0, 'completed');"
+            )
+            raw.execute(
+                "INSERT INTO interview_sessions (user_id, interview_type, total_score, status) VALUES (1, 'HR', 82.0, 'completed');"
+            )
+            raw.execute("PRAGMA user_version = 1;")
+            raw.commit()
+        finally:
+            raw.close()
+
+        # Run migration via initialize_database()
+        initialize_database(legacy_path)
+
+        # Both legacy rows preserved with run_id = NULL (no conflict between NULLs)
+        sessions = get_interview_sessions(1, db_path=legacy_path)
+        self.assertEqual(len(sessions), 2)
+        self.assertTrue(all(s["run_id"] is None for s in sessions))
+
+        # Unique run_id enforced per (user_id, interview_type)
+        u2 = add_user("Second User", "second@example.com", "hash-2", db_path=legacy_path)
+        s1 = create_interview_session(1, "HR", run_id="same-run", db_path=legacy_path)
+        found = get_interview_session_by_run_id(1, "HR", "same-run", db_path=legacy_path)
+        self.assertEqual(found["session_id"], s1["session_id"])
+
+        with self.assertRaises(DuplicateRunError):
+            create_interview_session(1, "HR", run_id="same-run", db_path=legacy_path)
+
+        # Same run_id allowed for a different user or different interview_type
+        s_other_type = create_interview_session(1, "Technical", run_id="same-run", db_path=legacy_path)
+        s_other_user = create_interview_session(u2["user_id"], "HR", run_id="same-run", db_path=legacy_path)
+        self.assertNotEqual(s1["session_id"], s_other_type["session_id"])
+        self.assertNotEqual(s1["session_id"], s_other_user["session_id"])
 
     def test_reinitialization_preserves_existing_data(self) -> None:
         user = add_user("Alice", "alice@example.com", "pbkdf2:sha256:hash1", db_path=self.db_path)

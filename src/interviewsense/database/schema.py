@@ -20,7 +20,7 @@ from .connection import DatabaseError, PathLike, resolve_db_path, use_connection
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 CREATE_USERS_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS interview_sessions (
     status TEXT NOT NULL DEFAULT 'in_progress'
         CHECK (status IN ('in_progress', 'completed', 'cancelled')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    run_id TEXT,
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
 );
 """
@@ -75,12 +76,26 @@ CREATE_INDEXES_SQL = (
         ON interview_sessions (interview_type);
     """,
     """
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_interview_sessions_user_type_run_id
+        ON interview_sessions (user_id, interview_type, run_id)
+        WHERE run_id IS NOT NULL;
+    """,
+    """
     CREATE INDEX IF NOT EXISTS idx_interview_answers_session_id
         ON interview_answers (session_id);
     """,
 )
 
 SCHEMA_TABLES = ("users", "interview_sessions", "interview_answers")
+
+
+def _migrate_schema(active_conn: sqlite3.Connection) -> None:
+    """Apply backward-compatible schema migrations without deleting data."""
+    rows = active_conn.execute("PRAGMA table_info(interview_sessions);").fetchall()
+    existing_columns = {row["name"] for row in rows}
+    if "run_id" not in existing_columns:
+        active_conn.execute("ALTER TABLE interview_sessions ADD COLUMN run_id TEXT;")
+        logger.info("Migrated interview_sessions: added nullable run_id column.")
 
 
 def initialize_database(
@@ -90,9 +105,8 @@ def initialize_database(
 ) -> Path:
     """Create the SQLite database file, required tables, and indexes if missing.
 
-    Safe to call repeatedly on application startup: existing tables and rows
-    are preserved. Returns the resolved path to the database file (or the
-    default/passed path when ``conn`` is supplied).
+    Safe to call repeatedly on application startup: applies backward-compatible
+    migrations and preserves all existing tables and rows.
     """
     resolved_path = resolve_db_path(db_path)
 
@@ -102,6 +116,7 @@ def initialize_database(
             active_conn.execute(CREATE_USERS_TABLE_SQL)
             active_conn.execute(CREATE_INTERVIEW_SESSIONS_TABLE_SQL)
             active_conn.execute(CREATE_INTERVIEW_ANSWERS_TABLE_SQL)
+            _migrate_schema(active_conn)
             for index_sql in CREATE_INDEXES_SQL:
                 active_conn.execute(index_sql)
             active_conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)};")

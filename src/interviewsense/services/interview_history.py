@@ -9,9 +9,9 @@ Design guarantees:
   existing database CRUD functions — no second database or duplicate tables.
 - Saves session + all answers atomically inside a single transaction so a
   partial failure never leaves an incorrectly completed interview record.
-- Prevents duplicate records across Streamlit reruns and page refreshes using
-  a thread-safe server-side idempotency map keyed by
-  ``(resolved_db_path, user_id, interview_type, run_id)`` verified against DB.
+- Prevents duplicate records across Streamlit reruns, browser refreshes, and
+  server restarts using a persistent ``run_id`` column backed by a SQLite
+  partial UNIQUE index on ``(user_id, interview_type, run_id) WHERE run_id IS NOT NULL``.
 - Enforces user ownership strictly using the authenticated session's user ID.
 - Never invents fake scores, transcripts, or evaluation fields.
 """
@@ -19,18 +19,18 @@ Design guarantees:
 from __future__ import annotations
 
 import logging
-import threading
-from typing import Any, Optional, Tuple
+from typing import Any, Optional
 
 from src.interviewsense.auth import check_record_ownership, get_current_user_id
 from src.interviewsense.database import (
     DatabaseError,
+    DuplicateRunError,
     create_interview_session,
     db_connection,
     get_interview_session_by_id,
+    get_interview_session_by_run_id,
     get_interview_sessions,
     get_session_answers,
-    resolve_db_path,
     save_interview_answer,
     update_interview_session,
 )
@@ -38,14 +38,14 @@ from src.interviewsense.database.connection import PathLike
 
 logger = logging.getLogger(__name__)
 
-_SAVE_LOCK = threading.RLock()
-_SAVED_RUN_MAP: dict[Tuple[str, int, str, str], int] = {}
-
 
 def clear_saved_run_registry() -> None:
-    """Clear the in-memory idempotency cache (intended for automated tests)."""
-    with _SAVE_LOCK:
-        _SAVED_RUN_MAP.clear()
+    """Retained as a backward-compatible no-op.
+
+    Idempotency is now persisted in SQLite via ``interview_sessions.run_id``
+    and its UNIQUE index, so there is no in-memory registry to clear.
+    """
+    return None
 
 
 def _clamp_score(value: Any) -> Optional[float]:
@@ -74,38 +74,15 @@ def _resolve_authenticated_user_id(
 
 
 def _lookup_existing_saved_session(
-    db_key: str,
     user_id: int,
     interview_type: str,
     run_id: str,
     *,
     db_path: Optional[PathLike] = None,
 ) -> Optional[dict[str, Any]]:
-    cache_key = (db_key, user_id, interview_type, run_id)
-    with _SAVE_LOCK:
-        session_id = _SAVED_RUN_MAP.get(cache_key)
-    if session_id is None:
-        return None
-
-    existing = get_interview_session_by_id(
-        session_id, user_id=user_id, db_path=db_path
+    return get_interview_session_by_run_id(
+        user_id, interview_type, run_id, db_path=db_path
     )
-    if existing is None:
-        with _SAVE_LOCK:
-            _SAVED_RUN_MAP.pop(cache_key, None)
-        return None
-    return existing
-
-
-def _record_saved_session(
-    db_key: str,
-    user_id: int,
-    interview_type: str,
-    run_id: str,
-    session_id: int,
-) -> None:
-    with _SAVE_LOCK:
-        _SAVED_RUN_MAP[(db_key, user_id, interview_type, run_id)] = session_id
 
 
 # ---------------------------------------------------------------------------
@@ -326,11 +303,9 @@ def save_completed_hr_interview(
         logger.warning("Skipped saving HR interview: no authenticated user.")
         return None
 
-    db_key = str(resolve_db_path(db_path))
-
     try:
         existing = _lookup_existing_saved_session(
-            db_key, uid, "HR", clean_run_id, db_path=db_path
+            uid, "HR", clean_run_id, db_path=db_path
         )
         if existing is not None:
             return existing
@@ -343,6 +318,7 @@ def save_completed_hr_interview(
                 uid,
                 "HR",
                 status="in_progress",
+                run_id=clean_run_id,
                 conn=conn,
             )
             session_id = session["session_id"]
@@ -376,9 +352,13 @@ def save_completed_hr_interview(
             )
 
         if completed is not None:
-            _record_saved_session(db_key, uid, "HR", clean_run_id, session_id)
             logger.debug("Saved completed HR interview session_id=%s for user_id=%s.", session_id, uid)
         return completed
+    except DuplicateRunError:
+        # Concurrent write won the race; return the already-committed session.
+        return _lookup_existing_saved_session(
+            uid, "HR", clean_run_id, db_path=db_path
+        )
     except (DatabaseError, ValueError):
         logger.exception("Failed to save completed HR interview.")
         return None
@@ -417,11 +397,9 @@ def save_completed_technical_interview(
         logger.warning("Skipped saving Technical interview: no authenticated user.")
         return None
 
-    db_key = str(resolve_db_path(db_path))
-
     try:
         existing = _lookup_existing_saved_session(
-            db_key, uid, "Technical", clean_run_id, db_path=db_path
+            uid, "Technical", clean_run_id, db_path=db_path
         )
         if existing is not None:
             return existing
@@ -440,6 +418,7 @@ def save_completed_technical_interview(
                 uid,
                 "Technical",
                 status="in_progress",
+                run_id=clean_run_id,
                 conn=conn,
             )
             session_id = session["session_id"]
@@ -477,13 +456,17 @@ def save_completed_technical_interview(
             )
 
         if completed is not None:
-            _record_saved_session(db_key, uid, "Technical", clean_run_id, session_id)
             logger.debug(
                 "Saved completed Technical interview session_id=%s for user_id=%s.",
                 session_id,
                 uid,
             )
         return completed
+    except DuplicateRunError:
+        # Concurrent write won the race; return the already-committed session.
+        return _lookup_existing_saved_session(
+            uid, "Technical", clean_run_id, db_path=db_path
+        )
     except (DatabaseError, ValueError):
         logger.exception("Failed to save completed Technical interview.")
         return None

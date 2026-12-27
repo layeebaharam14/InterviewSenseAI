@@ -57,6 +57,7 @@ users (1) ────────< (N) interview_sessions (1) ─────�
 | `feedback_summary` | `TEXT` | Nullable |
 | `status` | `TEXT` | `NOT NULL`, default `'in_progress'`, `CHECK ('in_progress', 'completed', 'cancelled')` |
 | `created_at` | `TEXT` | `NOT NULL`, ISO-8601 UTC default |
+| `run_id` | `TEXT` | Nullable, unique per `(user_id, interview_type)` when non-NULL (persistent idempotency) |
 
 ### `interview_answers`
 | Column | Type | Constraints |
@@ -74,6 +75,7 @@ users (1) ────────< (N) interview_sessions (1) ─────�
 - `idx_interview_sessions_user_id` on `interview_sessions(user_id)`
 - `idx_interview_sessions_user_date` on `interview_sessions(user_id, interview_date DESC)`
 - `idx_interview_sessions_type` on `interview_sessions(interview_type)`
+- `idx_interview_sessions_user_type_run_id` **UNIQUE** on `interview_sessions(user_id, interview_type, run_id) WHERE run_id IS NOT NULL`
 - `idx_interview_answers_session_id` on `interview_answers(session_id)`
 
 ---

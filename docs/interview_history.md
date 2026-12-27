@@ -18,10 +18,10 @@ Reuses the existing database tables and CRUD functions in `src/interviewsense/da
 
 ## Database Tables Used
 
-- **`interview_sessions`** (`session_id`, `user_id`, `interview_type`, `interview_date`, `total_score`, `feedback_summary`, `status`, `created_at`)
+- **`interview_sessions`** (`session_id`, `user_id`, `interview_type`, `interview_date`, `total_score`, `feedback_summary`, `status`, `created_at`, `run_id`)
 - **`interview_answers`** (`answer_id`, `session_id`, `question`, `submitted_answer`, `score`, `feedback`, `created_at`)
 
-No existing column was renamed or removed.
+Schema v2 adds the nullable `run_id` column via a backward-compatible `ALTER TABLE` migration and a partial unique index `idx_interview_sessions_user_type_run_id` on `(user_id, interview_type, run_id) WHERE run_id IS NOT NULL`. Existing legacy rows (`run_id = NULL`) are preserved untouched and never deleted.
 
 ---
 
@@ -73,9 +73,10 @@ No existing column was renamed or removed.
 
 ## Duplicate Prevention & Transaction Safety
 
-1. **Atomic transactions:** Each save creates the session (`status='in_progress'`), inserts all `interview_answers`, and marks the session `status='completed'` inside a single `db_connection()` transaction. If any step raises an error, the entire transaction rolls back — no partial completed record is ever left behind.
-2. **Idempotency registry:** A thread-safe map keyed by `(resolved_db_path, user_id, interview_type, run_id)` stores the committed `session_id` (and re-verifies ownership in SQLite before returning it). Repeated Streamlit reruns, page refreshes, or re-renders of the results page return the existing saved session instead of creating duplicates.
-3. **Incomplete interview protection:** Interviews that are not finished fail the completion guard and are never marked `completed`.
+1. **Atomic transactions:** Each save creates the session (`status='in_progress'`, storing `run_id`), inserts all `interview_answers`, and marks the session `status='completed'` inside a single `db_connection()` transaction. If any step raises an error, the entire transaction rolls back — leaving neither partial answers nor a claimed `run_id`.
+2. **Persistent database-backed idempotency:** SQLite enforces `UNIQUE (user_id, interview_type, run_id) WHERE run_id IS NOT NULL`. Repeated Streamlit reruns, browser refreshes, application restarts, and concurrent retry attempts return the existing committed record instead of creating duplicates.
+3. **User scoping:** Because uniqueness is scoped to `(user_id, interview_type, run_id)`, two different users using the same `run_id` remain completely isolated and never interfere with or see each other's records.
+4. **Incomplete interview protection:** Interviews that are not finished fail the completion guard and are never marked `completed`.
 
 ---
 
@@ -83,7 +84,6 @@ No existing column was renamed or removed.
 
 - The existing Phase 2 `interview_sessions` schema does not have dedicated `domain`, `skills`, or `difficulty` columns, and `test_database.py` verifies the exact column set. To preserve 100% backward compatibility without altering the schema, those fields are stored cleanly inside `feedback_summary` (and per-question `skill`/`difficulty`/`criteria_scores` inside `interview_answers.feedback`).
 - The existing HR evaluator (`evaluate_mock_question`) does not calculate an overall numeric score per individual question, so `interview_answers.score` is stored as `NULL` for HR interviews while `fluency_score` is preserved inside `feedback`.
-- The idempotency map lives in server memory; restarting the Python server clears the in-memory cache (normal reruns and browser refreshes while the server is running remain idempotent).
 
 ---
 
