@@ -146,14 +146,14 @@ class TestPublicPrivateFlow(unittest.TestCase):
         self.assertNotIn("85%", feat_md)
         self.assertIn("Illustrative", feat_md)
 
-        # Guidelines section shows "Welcome to InterviewSense AI"
+        # Guidelines section shows redesigned Your Interview Guide content
         at.button(key="btn_pub_nav_guidelines").click().run()
         self.assertEqual(at.session_state["public_tab"], "Guidelines")
         guide_md = " ".join(m.value for m in at.markdown)
-        self.assertIn("Welcome to InterviewSense", guide_md)
-        self.assertIn("Before Starting", guide_md)
-        self.assertIn("During the Interview", guide_md)
-        self.assertIn("After the Interview", guide_md)
+        self.assertIn("Your Interview Guide", guide_md)
+        self.assertIn("Prepare Your", guide_md)
+        self.assertIn("Select the Right", guide_md)
+        self.assertIn("Make Every Answer", guide_md)
 
         # "Let's Get Started ->" opens Login page
         at.button(key="btn_pub_header_cta").click().run()
@@ -297,6 +297,71 @@ class TestPublicPrivateFlow(unittest.TestCase):
 
         # Bottom CTA routes to login
         at.button(key="btn_pub_cta_features").click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(at.session_state["current_page"], "login")
+
+    def test_guidelines_page_all_sections_table_and_cta(self) -> None:
+        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+        at.session_state["splash_shown"] = True
+        at.session_state["public_tab"] = "Guidelines"
+        at.run()
+
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(at.session_state["current_page"], "public_landing")
+        self.assertEqual(at.session_state["public_tab"], "Guidelines")
+
+        md = " ".join(m.value for m in at.markdown)
+        for bad in ("<pre", "<code", "```"):
+            self.assertNotIn(bad, md.lower())
+        # Hero
+        self.assertIn("Your Interview Guide", md)
+        self.assertIn("Interview <span>Experience</span>", md)
+        # 7 Environment cards
+        for env_title in (
+            "Choose a Quiet Environment",
+            "Check Your Microphone",
+            "Check Your Webcam",
+            "Stable Internet Connection",
+            "Allow Permissions",
+            "Camera Position",
+            "Proper Lighting",
+        ):
+            self.assertIn(env_title, md)
+        # Modes & Answer guidelines
+        self.assertIn("HR Mock Interview", md)
+        self.assertIn("Technical Interview", md)
+        self.assertIn("Listen carefully to each question.", md)
+        self.assertIn("Take your time to think before answering.", md)
+        # 4 Analysis table rows + note strip
+        for row_label in (
+            "Audio Analysis",
+            "Video Analysis",
+            "Technical Evaluation",
+            "Overall Feedback",
+        ):
+            self.assertIn(row_label, md)
+        self.assertIn("should not be treated as psychological or medical assessments", md)
+        # Performance review & 6 practice tips
+        self.assertIn("Use the Personal Progress Dashboard to compare attempts.", md)
+        for tip_title in (
+            "Be Consistent",
+            "Be Natural",
+            "Be Clear",
+            "Be Honest",
+            "Learn From Feedback",
+            "Track Your Growth",
+        ):
+            self.assertIn(tip_title, md)
+        # Technical requirements & final CTA
+        self.assertIn("Technical Requirements", md)
+        self.assertIn("A stable internet connection is required for live speech-to-text", md)
+        self.assertIn("You're Ready to Begin!", md)
+        self.assertIn("Prepare. Practise. Improve. Succeed.", md)
+        self.assertIn("st-key-pub_tab_Guidelines", md)
+        # 4 embedded PNGs: guide_robot + feat_hr + guide_report + about_target
+        self.assertEqual(md.count("data:image/png;base64,"), 4)
+
+        at.button(key="btn_pub_cta_guidelines").click().run()
         self.assertEqual(len(at.exception), 0)
         self.assertEqual(at.session_state["current_page"], "login")
 

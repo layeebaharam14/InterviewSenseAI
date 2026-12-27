@@ -110,6 +110,96 @@ _ILLUSTRATIVE_GAUGE_SVG = """<svg class="feat-gauge-svg" width="142" height="142
 </svg>"""
 
 
+_GUIDE_ENV_CARDS = (
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="13" width="4" height="7" rx="1.5" fill="#7dd3fc"/><rect x="17" y="13" width="4" height="7" rx="1.5" fill="#7dd3fc"/></svg>""",
+        "Choose a Quiet Environment",
+        "Choose a quiet environment with minimal background noise.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.22)"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Check Your Microphone",
+        "Ensure your microphone is connected and working.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="10" r="6.5" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><circle cx="12" cy="10" r="2.6" fill="#7dd3fc"/><path d="M7 20h10M10 16.5l-1 3.5M14 16.5l1 3.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Check Your Webcam",
+        "Make sure your webcam is available for visual analysis.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0M9.5 16.5a4.5 4.5 0 0 1 5 0" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.4" fill="#7dd3fc"/></svg>""",
+        "Stable Internet Connection",
+        "Maintain a stable internet connection for speech recognition.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7.5 3.2v5.4c0 4.5-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.9-7.5-9.4V6.2L12 3Z" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.18)"/><path d="M8.8 12.2l2.3 2.3 4.3-4.6" stroke="#c4b5fd" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Allow Permissions",
+        "Allow the necessary microphone and camera permissions.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="10" r="2.8" fill="#7dd3fc"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Camera Position",
+        "Position your camera so your face is clearly visible.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 18h5M10 21h4M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.5.4.8 1 .9 1.6h4.8c.1-.6.4-1.2.9-1.6A5.5 5.5 0 0 0 12 3.5Z" stroke="#c4b5fd" stroke-width="2" fill="rgba(167,139,250,0.2)"/><path d="M12 1v1M4.5 4.5l.8.8M19.5 4.5l-.8.8M2 10h1M21 10h1" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/></svg>""",
+        "Proper Lighting",
+        "Ensure proper lighting.",
+    ),
+)
+
+_GUIDE_TIPS_CARDS = (
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/><path d="M8 13.5h2M14 13.5h2M8 16.5h2" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Be Consistent",
+        "Practise regularly instead of preparing only once.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19c0-7.5 4.5-13 14-14-1 9.5-6.5 14-14 14Z" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.22)" stroke-linejoin="round"/><path d="M5 19l8-8" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/></svg>""",
+        "Be Natural",
+        "Speak comfortably rather than memorising every answer.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z" fill="rgba(56,189,248,0.34)" stroke="#7dd3fc" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Be Clear",
+        "Structure your answers logically with relevant points.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7.5 3.2v5.4c0 4.5-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.9-7.5-9.4V6.2L12 3Z" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M8.8 12.2l2.3 2.3 4.3-4.6" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Be Honest",
+        "Give genuine answers based on your knowledge and experience.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="7.5" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.16)"/><circle cx="11" cy="13" r="4" stroke="#c4b5fd" stroke-width="1.8"/><circle cx="11" cy="13" r="1.4" fill="#e9d5ff"/><path d="M12 12l7.5-7.5M16.5 4.5h3v3" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "Learn From Feedback",
+        "Work on the improvement suggestions provided after each interview.",
+    ),
+    (
+        """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#38bdf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#38bdf8"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#7dd3fc"/></svg>""",
+        "Track Your Growth",
+        "Compare previous attempts to understand your progress over time.",
+    ),
+)
+
+_GUIDE_ANALYSIS_ROWS = (
+    (_FEAT_ICONS["mic"], "Audio Analysis", "Speaking rate, word count, fillers, pauses and fluency indicators."),
+    (_FEAT_ICONS["camera"], "Video Analysis", "Observable face, head-pose, gaze and posture-related indicators."),
+    (_FEAT_ICONS["code"], "Technical Evaluation", "Relevance, correctness-related assessment, completeness and explanation quality."),
+    (_FEAT_ICONS["star"], "Overall Feedback", "Scores, strengths and areas for improvement."),
+)
+
+_GUIDE_SEC_ICONS = {
+    "env": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.14)"/><path d="M9 4V2.5h6V4M9 12l2 2 4-4" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    "mode": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="13" r="8" stroke="#38bdf8" stroke-width="2"/><circle cx="11" cy="13" r="4" stroke="#7dd3fc" stroke-width="1.8"/><path d="M12 12l7-7M16.5 5H19v2.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+    "play": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.14)"/><path d="M10 8.5l6 3.5-6 3.5v-7Z" fill="#7dd3fc"/></svg>""",
+    "chart": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="13" width="3.8" height="7.5" rx="1" fill="#38bdf8"/><rect x="10.1" y="9" width="3.8" height="11.5" rx="1" fill="#38bdf8"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#7dd3fc"/></svg>""",
+    "perf": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="12" width="3.8" height="8.5" rx="1" fill="#818cf8"/><rect x="10.1" y="8" width="3.8" height="12.5" rx="1" fill="#a78bfa"/><rect x="16.7" y="4.5" width="3.8" height="16" rx="1" fill="#22d3ee"/></svg>""",
+    "bulb": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 18h5M10 21h4M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.5.4.8 1 .9 1.6h4.8c.1-.6.4-1.2.9-1.6A5.5 5.5 0 0 0 12 3.5Z" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/></svg>""",
+    "info": """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><path d="M12 10.5v6M12 7.5h.01" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/></svg>""",
+    "laptop": """<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.18)"/><path d="M2 18.5h20" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/></svg>""",
+}
+
+
 def _render_feat_bullets(items: tuple[str, ...]) -> str:
     return "".join(f"<li>{_CHECK_CIRCLE_SVG}<span>{item}</span></li>" for item in items)
 
@@ -1644,6 +1734,452 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     }}
 }}
 
+/* =========================================================================
+   GUIDELINES PAGE — ENV GRID, MODE/ANSWER, ANALYSIS TABLE, TIPS & CTA
+   ========================================================================= */
+.st-key-pub_guide_hero {{
+    margin-top: clamp(0.2rem, 1.1vh, 0.85rem) !important;
+    margin-bottom: 0.35rem !important;
+}}
+.st-key-pub_guide_hero [data-testid="stColumn"] {{
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}}
+.st-key-pub_guide_hero div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}}
+.guide-robot-wrap {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}}
+.guide-robot-wrap img {{
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    display: block;
+    mix-blend-mode: screen;
+    user-select: none;
+    pointer-events: none;
+}}
+.st-key-guide_hero_cta .stButton {{
+    display: flex !important;
+    justify-content: flex-start !important;
+    margin: 0 !important;
+}}
+.st-key-guide_hero_cta button,
+.st-key-guide_cta_btn button {{
+    background: linear-gradient(90deg, #4b6bfb 0%, #06d6f9 100%) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    color: #ffffff !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
+    min-height: 50px !important;
+    height: 50px !important;
+    padding: 0 2rem !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 8px 28px rgba(6, 182, 212, 0.44) !important;
+    transition: transform 0.24s ease, box-shadow 0.24s ease, filter 0.24s ease !important;
+}}
+.st-key-guide_hero_cta button:hover,
+.st-key-guide_cta_btn button:hover {{
+    transform: translateY(-2px) !important;
+    filter: brightness(1.07) !important;
+    box-shadow: 0 12px 34px rgba(6, 214, 249, 0.65) !important;
+}}
+.guide-sec-head {{
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 0.2rem 0;
+}}
+.guide-sec-icon {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45));
+}}
+.guide-sec-title {{
+    color: #ffffff !important;
+    font-size: clamp(1.25rem, 2vw, 1.52rem) !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+    text-align: left !important;
+    line-height: 1.2 !important;
+}}
+.guide-sec-title span {{
+    color: #22d3ee !important;
+}}
+.guide-sec-sub {{
+    color: #cbd5e1 !important;
+    font-size: 0.89rem !important;
+    margin: 0 0 0.9rem 0 !important;
+    text-align: left !important;
+    line-height: 1.45 !important;
+}}
+.guide-env-grid {{
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.78rem;
+    margin-bottom: 1.75rem;
+}}
+.guide-env-card,
+.guide-tip-card {{
+    background: linear-gradient(160deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.76) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 14px;
+    padding: 1rem 0.78rem 0.95rem 0.78rem;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+}}
+.guide-env-card:hover,
+.guide-tip-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.82);
+    background: linear-gradient(160deg, rgba(15, 36, 84, 0.9) 0%, rgba(8, 24, 58, 0.86) 100%);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.25);
+}}
+.guide-mini-icon {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.4));
+    transition: transform 0.24s ease;
+}}
+.guide-env-card:hover .guide-mini-icon,
+.guide-tip-card:hover .guide-mini-icon {{
+    transform: translateY(-2px);
+}}
+.guide-mini-title {{
+    color: #f8fafc;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.28;
+    margin: 0;
+}}
+.guide-mini-desc {{
+    color: #cbd5e1 !important;
+    font-size: 0.77rem !important;
+    line-height: 1.42 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}}
+.guide-two-col {{
+    display: grid;
+    grid-template-columns: 1.06fr 1fr;
+    gap: 1.35rem;
+    align-items: stretch;
+    margin-bottom: 1.65rem;
+}}
+.guide-panel {{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}}
+.guide-mode-pair {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem;
+    flex: 1 1 auto;
+}}
+.guide-mode-card {{
+    background: linear-gradient(155deg, rgba(12, 34, 78, 0.8) 0%, rgba(6, 18, 46, 0.78) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-radius: 16px;
+    padding: 1.2rem 1.15rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+}}
+.guide-mode-card:hover {{
+    transform: translateY(-4px);
+    border-color: rgba(34, 211, 238, 0.84);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.46), 0 0 24px rgba(6, 182, 212, 0.26);
+}}
+.guide-mode-tech {{
+    background: linear-gradient(155deg, rgba(22, 24, 68, 0.82) 0%, rgba(12, 16, 48, 0.8) 100%);
+    border-color: rgba(139, 92, 246, 0.48);
+}}
+.guide-mode-tech:hover {{
+    border-color: rgba(167, 139, 250, 0.86);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.46), 0 0 24px rgba(139, 92, 246, 0.26);
+}}
+.guide-mode-head {{
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.8rem;
+}}
+.guide-mode-title {{
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 0;
+    text-align: left;
+}}
+.guide-glass-box {{
+    background: linear-gradient(155deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.74) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 16px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1 1 auto;
+    transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}}
+.guide-glass-box:hover {{
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.76);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.2);
+}}
+.guide-box-art {{
+    flex: 0 0 142px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}}
+.guide-box-art img {{
+    width: 142px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.4));
+}}
+.guide-table-wrap {{
+    background: linear-gradient(155deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.74) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    flex: 1 1 auto;
+}}
+.guide-table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+}}
+.guide-table th {{
+    background: rgba(14, 48, 96, 0.56);
+    color: #e2e8f0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-align: left;
+    padding: 0.78rem 1rem;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.32);
+}}
+.guide-table td {{
+    padding: 0.8rem 1rem;
+    color: #dce7f5;
+    font-size: 0.87rem;
+    line-height: 1.45;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    text-align: left;
+    vertical-align: middle;
+}}
+.guide-table tr:last-child td {{
+    border-bottom: none;
+}}
+.guide-table tbody tr {{
+    transition: background 0.2s ease;
+}}
+.guide-table tbody tr:hover {{
+    background: rgba(56, 189, 248, 0.1);
+}}
+.guide-table-label {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #f8fafc;
+    font-weight: 700;
+    white-space: nowrap;
+}}
+.guide-table-label svg {{
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}}
+.guide-note-strip {{
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: rgba(8, 22, 54, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px;
+    padding: 0.8rem 1.15rem;
+    margin: -0.55rem 0 1.65rem 0;
+    color: #d6e2f0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+}}
+.guide-note-strip strong {{
+    color: #38bdf8;
+}}
+.guide-tips-grid {{
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.45rem;
+}}
+.guide-tip-card {{
+    padding: 1.15rem 0.95rem 1.1rem 0.95rem;
+}}
+.guide-tip-card .guide-mini-title {{
+    font-size: 0.95rem;
+}}
+.guide-tip-card .guide-mini-desc {{
+    font-size: 0.8rem !important;
+}}
+.guide-req-strip {{
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    background: linear-gradient(120deg, rgba(10, 28, 66, 0.8) 0%, rgba(6, 18, 44, 0.76) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 16px;
+    padding: 1.1rem 1.5rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    margin-bottom: 1.45rem;
+}}
+.guide-req-left {{
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex: 0 0 auto;
+    padding-right: 1.4rem;
+    border-right: 1px solid rgba(56, 189, 248, 0.25);
+}}
+.guide-req-title {{
+    color: #f8fafc;
+    font-size: 1.06rem;
+    font-weight: 800;
+    margin: 0;
+    white-space: nowrap;
+}}
+.guide-req-list {{
+    flex: 1 1 auto;
+    min-width: 0;
+}}
+.st-key-guide_cta_shell {{
+    background: linear-gradient(120deg, rgba(22, 34, 88, 0.84) 0%, rgba(7, 22, 54, 0.82) 55%, rgba(14, 52, 98, 0.78) 100%) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(56, 189, 248, 0.48) !important;
+    border-radius: 22px !important;
+    padding: 1.55rem 2.2rem !important;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46), 0 0 34px rgba(6, 182, 212, 0.18), inset 0 1px 0 rgba(186, 230, 253, 0.22) !important;
+    margin: 0.25rem 0 1.4rem 0 !important;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}}
+.st-key-guide_cta_shell:hover {{
+    transform: translateY(-2px) !important;
+    border-color: rgba(34, 211, 238, 0.84) !important;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5), 0 0 42px rgba(6, 182, 212, 0.32) !important;
+}}
+.st-key-guide_cta_shell div[data-testid="stHorizontalBlock"] {{
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    align-items: center !important;
+}}
+.st-key-guide_cta_btn .stButton {{
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 0 !important;
+}}
+
+@media (max-width: 1120px) {{
+    .guide-env-grid {{
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }}
+    .guide-tips-grid {{
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }}
+    .guide-two-col {{
+        grid-template-columns: 1fr;
+    }}
+}}
+@media (max-width: 760px) {{
+    .guide-env-grid,
+    .guide-tips-grid,
+    .guide-mode-pair {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }}
+    .guide-req-strip {{
+        flex-direction: column;
+        align-items: flex-start;
+    }}
+    .guide-req-left {{
+        border-right: none;
+        padding-right: 0;
+    }}
+    .st-key-guide_cta_btn .stButton {{
+        justify-content: center !important;
+    }}
+}}
+@media (max-width: 560px) {{
+    .guide-env-grid,
+    .guide-tips-grid,
+    .guide-mode-pair {{
+        grid-template-columns: 1fr;
+    }}
+    .guide-glass-box {{
+        flex-direction: column;
+        align-items: flex-start;
+    }}
+    .guide-box-art {{
+        align-self: center;
+    }}
+    .st-key-guide_hero_cta .stButton {{
+        justify-content: center !important;
+    }}
+}}
+@media (prefers-reduced-motion: reduce) {{
+    .guide-env-card,
+    .guide-tip-card,
+    .guide-mode-card,
+    .guide-glass-box,
+    .guide-mini-icon,
+    .st-key-guide_cta_shell,
+    .st-key-guide_hero_cta button,
+    .st-key-guide_cta_btn button {{
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }}
+}}
+
 @media (max-width: 1024px) {{
     .pub-bottom-cards {{
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2185,60 +2721,217 @@ def _render_public_features() -> None:
 
 
 def _render_public_guidelines() -> None:
+    guide_robot_url = _load_asset_data_url("guide_robot.png")
+    hr_art_url = _load_asset_data_url("feat_hr.png")
+    report_art_url = _load_asset_data_url("guide_report.png")
+    target_url = _load_asset_data_url("about_target.png")
+
+    # 3. HERO SECTION – YOUR INTERVIEW GUIDE
+    with st.container(key="pub_guide_hero"):
+        col_left, col_right = st.columns([1.15, 1.0], gap="large", vertical_alignment="center")
+        with col_left:
+            st.markdown(
+                f"""<div class="pub-animate">
+<div class="pub-pill-badge">{_SPARKLE_SVG}<span>Your Interview Guide</span></div>
+<h1 class="feat-hero-title">Get Ready for Your Best<br/>Interview <span>Experience</span></h1>
+<p class="feat-hero-desc">Follow these simple guidelines to make the most of InterviewSense AI, practise confidently, and receive meaningful performance feedback.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+            with st.container(key="guide_hero_cta"):
+                if st.button("Let's Get Started →", key="btn_pub_guide_hero_cta", type="primary"):
+                    _go_to_auth()
+        with col_right:
+            if guide_robot_url:
+                st.markdown(
+                    f'<div class="guide-robot-wrap pub-animate"><img src="{guide_robot_url}" alt="InterviewSense AI robot holding guidelines book and checklist"/></div>',
+                    unsafe_allow_html=True,
+                )
+
     st.markdown(
-        """
-        <div class="pub-animate">
-            <div class="pub-section-header">
-                <div class="pub-section-kicker">Candidate Guide</div>
-                <h2 class="pub-section-title">Welcome to InterviewSense <span>AI</span></h2>
-                <p class="pub-section-sub">
-                    Follow these guidelines for a smooth, accurate, and productive mock interview experience.
-                </p>
-            </div>
-            <div class="pub-grid-3">
-                <div class="pub-card">
-                    <div class="pub-card-icon">🛠️</div>
-                    <div class="pub-card-title">Before Starting</div>
-                    <ul class="pub-guide-list">
-                        <li>Choose a quiet environment.</li>
-                        <li>Ensure your microphone is working.</li>
-                        <li>Ensure your webcam is available where required.</li>
-                        <li>Maintain a stable internet connection for online speech recognition.</li>
-                        <li>Allow the required browser permissions.</li>
-                    </ul>
-                </div>
-                <div class="pub-card">
-                    <div class="pub-card-icon">🎤</div>
-                    <div class="pub-card-title">During the Interview</div>
-                    <ul class="pub-guide-list">
-                        <li>Listen carefully to each question.</li>
-                        <li>Answer clearly and naturally.</li>
-                        <li>Avoid unnecessary interruptions.</li>
-                        <li>Provide relevant and complete responses.</li>
-                        <li>Follow the application's instructions.</li>
-                    </ul>
-                </div>
-                <div class="pub-card">
-                    <div class="pub-card-icon">📊</div>
-                    <div class="pub-card-title">After the Interview</div>
-                    <ul class="pub-guide-list">
-                        <li>Review your performance score.</li>
-                        <li>Read your feedback.</li>
-                        <li>Identify areas for improvement.</li>
-                        <li>Download your PDF report.</li>
-                        <li>Track your progress through the dashboard.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        """,
+        """<div class="about-wave-divider" aria-hidden="true">
+<svg viewBox="0 0 1280 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="guideWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#6366f1" stop-opacity="0.18"/>
+<stop offset="35%" stop-color="#0ea5e9" stop-opacity="0.65"/>
+<stop offset="70%" stop-color="#22d3ee" stop-opacity="0.72"/>
+<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.18"/>
+</linearGradient>
+</defs>
+<path d="M0,34 C220,8 440,52 680,26 C920,2 1100,48 1280,24" stroke="url(#guideWaveGrad)" stroke-width="1.6" stroke-dasharray="2 6" fill="none"/>
+<path d="M0,44 C260,18 520,56 760,34 C990,14 1140,46 1280,36" stroke="url(#guideWaveGrad)" stroke-width="1.2" stroke-dasharray="2 7" fill="none" opacity="0.65"/>
+</svg>
+</div>""",
         unsafe_allow_html=True,
     )
-    _render_bottom_cta(
-        "All set to begin?",
-        "Proceed to Login or Registration to start your next practice session.",
-        "guidelines",
+
+    # 4. PREPARE YOUR ENVIRONMENT (7 cards)
+    env_html = "".join(
+        f'<div class="guide-env-card">'
+        f'<div class="guide-mini-icon">{icon_svg}</div>'
+        f'<div class="guide-mini-title">{title}</div>'
+        f'<p class="guide-mini-desc">{desc}</p>'
+        f'</div>'
+        for icon_svg, title, desc in _GUIDE_ENV_CARDS
     )
+    st.markdown(
+        f"""<div class="pub-animate">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["env"]}</div><h2 class="guide-sec-title">Prepare Your <span>Environment</span></h2></div>
+<p class="guide-sec-sub">Set up the right environment for a smooth and accurate interview experience.</p>
+<div class="guide-env-grid">{env_html}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 5. SELECT THE RIGHT INTERVIEW MODE & 6. MAKE EVERY ANSWER COUNT
+    hr_bullets = _render_feat_bullets((
+        "Practise behavioural questions.",
+        "Answer communication-based questions.",
+        "Focus on clarity and confidence.",
+        "Review presentation-related feedback.",
+    ))
+    tech_bullets = _render_feat_bullets((
+        "Select your technical domain.",
+        "Choose skills and difficulty.",
+        "Answer technical questions.",
+        "Review concept-based evaluation.",
+    ))
+    answer_bullets = _render_feat_bullets((
+        "Listen carefully to each question.",
+        "Answer naturally and clearly.",
+        "Keep your responses relevant to the question.",
+        "Explain your technical concepts properly.",
+        "Avoid unnecessary pauses and filler words.",
+        "Maintain a comfortable posture.",
+        "Take your time to think before answering.",
+    ))
+    comm_art = f'<div class="guide-box-art"><img src="{hr_art_url}" alt="Interview communication illustration"/></div>' if hr_art_url else ""
+
+    st.markdown(
+        f"""<div class="guide-two-col pub-animate">
+<div class="guide-panel">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["mode"]}</div><h2 class="guide-sec-title">Select the Right <span>Interview Mode</span></h2></div>
+<p class="guide-sec-sub">Choose the interview type based on your preparation goals.</p>
+<div class="guide-mode-pair">
+<div class="guide-mode-card">
+<div class="guide-mode-head">{_FEAT_ICONS["hr"]}<h3 class="guide-mode-title">HR Mock Interview</h3></div>
+<ul class="about-check-list">{hr_bullets}</ul>
+</div>
+<div class="guide-mode-card guide-mode-tech">
+<div class="guide-mode-head">{_FEAT_ICONS["code"]}<h3 class="guide-mode-title">Technical Interview</h3></div>
+<ul class="about-check-list">{tech_bullets}</ul>
+</div>
+</div>
+</div>
+<div class="guide-panel">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["play"]}</div><h2 class="guide-sec-title">Make Every Answer <span>Count</span></h2></div>
+<p class="guide-sec-sub">Follow these guidelines while answering the interview questions.</p>
+<div class="guide-glass-box">
+<div class="feat-card-list-wrap"><ul class="about-check-list">{answer_bullets}</ul></div>
+{comm_art}
+</div>
+</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 7. KNOW WHAT WE ANALYSE & 8. LEARN FROM YOUR PERFORMANCE
+    table_rows = "".join(
+        f'<tr><td><span class="guide-table-label">{icon_svg}<span>{label}</span></span></td><td>{desc}</td></tr>'
+        for icon_svg, label, desc in _GUIDE_ANALYSIS_ROWS
+    )
+    perf_bullets = _render_feat_bullets((
+        "Review your overall score.",
+        "Read your detailed feedback.",
+        "Understand your strengths.",
+        "Identify areas that need improvement.",
+        "Download your PDF report.",
+        "Review individual question feedback.",
+        "Use the Personal Progress Dashboard to compare attempts.",
+    ))
+    report_art = f'<div class="guide-box-art"><img src="{report_art_url}" alt="Performance report dashboard with download icon"/></div>' if report_art_url else ""
+
+    st.markdown(
+        f"""<div class="guide-two-col pub-animate">
+<div class="guide-panel">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["chart"]}</div><h2 class="guide-sec-title">Know What We <span>Analyse</span></h2></div>
+<p class="guide-sec-sub">Understand the different analysis and evaluation methods used in the platform.</p>
+<div class="guide-table-wrap">
+<table class="guide-table">
+<thead><tr><th>Analysis</th><th>What We Analyse</th></tr></thead>
+<tbody>{table_rows}</tbody>
+</table>
+</div>
+</div>
+<div class="guide-panel">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["perf"]}</div><h2 class="guide-sec-title">Learn From Your <span>Performance</span></h2></div>
+<p class="guide-sec-sub">Use your results to identify strengths and continuously improve.</p>
+<div class="guide-glass-box">
+<div class="feat-card-list-wrap"><ul class="about-check-list">{perf_bullets}</ul></div>
+{report_art}
+</div>
+</div>
+</div>
+<div class="guide-note-strip pub-animate">
+<div class="guide-sec-icon">{_GUIDE_SEC_ICONS["info"]}</div>
+<div><strong>Note:</strong> Performance indicators are intended to support interview practice and self-improvement. They should not be treated as psychological or medical assessments.</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 9. MAKE YOUR PRACTICE MORE EFFECTIVE (6 cards)
+    tips_html = "".join(
+        f'<div class="guide-tip-card">'
+        f'<div class="guide-mini-icon">{icon_svg}</div>'
+        f'<div class="guide-mini-title">{title}</div>'
+        f'<p class="guide-mini-desc">{desc}</p>'
+        f'</div>'
+        for icon_svg, title, desc in _GUIDE_TIPS_CARDS
+    )
+    st.markdown(
+        f"""<div class="pub-animate">
+<div class="guide-sec-head"><div class="guide-sec-icon">{_GUIDE_SEC_ICONS["bulb"]}</div><h2 class="guide-sec-title">Make Your Practice <span>More Effective</span></h2></div>
+<p class="guide-sec-sub">Follow these simple tips to get better results and improve consistently.</p>
+<div class="guide-tips-grid">{tips_html}</div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 10. TECHNICAL REQUIREMENTS
+    req_bullets = _render_feat_bullets((
+        "A stable internet connection is required for live speech-to-text (audio analysis).",
+        "Camera and microphone permissions are needed for video and audio analysis.",
+    ))
+    st.markdown(
+        f"""<div class="guide-req-strip pub-animate">
+<div class="guide-req-left">{_GUIDE_SEC_ICONS["laptop"]}<h3 class="guide-req-title">Technical Requirements</h3></div>
+<div class="guide-req-list"><ul class="about-check-list">{req_bullets}</ul></div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+    # 11. FINAL CALL-TO-ACTION
+    with st.container(key="guide_cta_shell"):
+        c_art, c_copy, c_btn = st.columns([0.85, 2.2, 1.15], vertical_alignment="center")
+        with c_art:
+            if target_url:
+                st.markdown(
+                    f'<div class="feat-cta-target"><img src="{target_url}" alt="Glowing target goal"/></div>',
+                    unsafe_allow_html=True,
+                )
+        with c_copy:
+            st.markdown(
+                """<div class="feat-cta-copy">
+<h3 class="feat-cta-title">You're Ready to Begin!</h3>
+<p class="feat-cta-sub">Prepare. Practise. Improve. Succeed.</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+        with c_btn:
+            with st.container(key="guide_cta_btn"):
+                if st.button("Let's Get Started →", key="btn_pub_cta_guidelines", type="primary"):
+                    _go_to_auth()
 
 
 def render_public_landing_page() -> None:
