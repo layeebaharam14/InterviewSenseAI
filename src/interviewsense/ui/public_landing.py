@@ -307,6 +307,45 @@ _AUDIENCE_ITEMS = (
 )
 
 
+_ABOUT_CHALLENGE_MINI = (
+    (
+        """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.6 0-7 1.3-7 3.8V19h9v-2c0-1.1.4-2.1 1-2.9-.7-.1-1.9-.1-3-.1Zm8 0c-.3 0-.6 0-1 .1 1.1.8 1.9 1.9 1.9 3.3V19H23v-2.2c0-2.5-4.4-3.8-7-3.8Z" fill="#a78bfa"/></svg>""",
+        "Opportunities<br/>to practise",
+    ),
+    (
+        """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l3.5 6.5L12 13l-3.5-4.5L12 2Z" stroke="#c4b5fd" stroke-width="1.9" fill="rgba(167,139,250,0.22)"/><path d="M12 13l4 3-1 5-3-2-3 2-1-5 4-3Z" stroke="#38bdf8" stroke-width="1.8" fill="rgba(56,189,248,0.18)"/></svg>""",
+        "Confidence<br/>when answering",
+    ),
+    (
+        """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H11l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" stroke="#38bdf8" stroke-width="2" fill="rgba(56,189,248,0.16)"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/></svg>""",
+        "Detailed<br/>feedback",
+    ),
+    (
+        """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="13" width="3.5" height="7" rx="1" fill="#818cf8"/><rect x="10.2" y="9" width="3.5" height="11" rx="1" fill="#60a5fa"/><rect x="16.4" y="5" width="3.5" height="15" rx="1" fill="#22d3ee"/></svg>""",
+        "Understanding<br/>of communication",
+    ),
+    (
+        """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.14)"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/><path d="M8 14l2 2 4-4" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>""",
+        "A way to<br/>monitor progress",
+    ),
+)
+
+_ABOUT_TIMELINE_STEPS = (
+    ("1", "Choose Interview Type", "Select an HR Mock Interview or Technical Interview."),
+    ("2", "Participate in the Interview", "Answer questions in an interactive interview environment."),
+    ("3", "Performance Analysis", "Analyse speech-related indicators, observable visual cues and technical answers."),
+    ("4", "Results and Feedback", "Receive scores, performance summaries and improvement suggestions."),
+    ("5", "Track Your Progress", "Review previous interviews, compare attempts and monitor performance through the Personal Progress Dashboard."),
+)
+
+_ABOUT_SEC_ICONS = {
+    "flag": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 21V4M5 4h11l-2.2 4.5L16 13H5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="rgba(56,189,248,0.18)"/></svg>""",
+    "gear": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.4" stroke="#7dd3fc" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>""",
+    "diamond": """<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 4h11L21 9.5 12 20.5 3 9.5 6.5 4Z" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round" fill="rgba(56,189,248,0.18)"/><path d="M3 9.5h18M9 4l3 16.5L15 4" stroke="#38bdf8" stroke-width="1.4" opacity="0.75"/></svg>""",
+    "people": """<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.6 0-7 1.3-7 3.8V19h9v-2c0-1.1.4-2.1 1-2.9-.7-.1-1.9-.1-3-.1Zm8 0c-.3 0-.6 0-1 .1 1.1.8 1.9 1.9 1.9 3.3V19H23v-2.2c0-2.5-4.4-3.8-7-3.8Z" stroke="#818cf8" stroke-width="1.6" fill="rgba(129,140,248,0.16)"/></svg>""",
+}
+
+
 def _go_to_auth() -> None:
     st.session_state.splash_shown = True
     st.session_state.auth_flash_success = None
@@ -323,9 +362,7 @@ def _switch_public_tab(tab_name: str) -> None:
 
 
 def _inject_public_css(active_tab: str) -> None:
-    st.markdown(
-        f"""<div id="public-landing-styles">
-<style>
+    raw_css = f"""
 :root {{
     --is-bg-deep: #010617;
     --is-bg-navy: #040d26;
@@ -472,6 +509,36 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     box-shadow: none !important;
 }}
 
+/* Hide Streamlit auto heading-anchor links on public pages & ensure ONLY accent spans are cyan */
+[data-testid="stHeaderActionElements"] {{
+    display: none !important;
+}}
+.pub-hero-title > span[id],
+.about-hero-title > span[id],
+.feat-hero-title > span[id],
+.about-why-title > span[id],
+.about-card-heading > span[id],
+.about-divider-title > span[id],
+.about-audience-heading > span[id],
+.about-cta-heading > span[id],
+.guide-sec-title > span[id],
+.about-left-head h2 > span[id] {{
+    color: #ffffff !important;
+    text-shadow: none !important;
+}}
+.pub-hero-title > span[id] > span,
+.about-hero-title > span[id] > span,
+.feat-hero-title > span[id] > span,
+.about-why-title > span[id] > span,
+.about-card-heading > span[id] > span,
+.about-divider-title > span[id] > span,
+.about-audience-heading > span[id] > span,
+.about-cta-heading > span[id] > span,
+.guide-sec-title > span[id] > span,
+.about-left-head h2 > span[id] > span {{
+    color: #22d3ee !important;
+    text-shadow: 0 0 24px rgba(34, 211, 238, 0.5) !important;
+}}
 .pub-brand {{
     display: inline-flex;
     align-items: center;
@@ -482,6 +549,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     letter-spacing: -0.015em;
     color: #ffffff;
     line-height: 1;
+    transform: translateY(-3px);
 }}
 
 /* Clean center text navigation links */
@@ -1344,11 +1412,11 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     text-transform: none !important;
     min-height: 54px !important;
     height: 54px !important;
-    padding: 0 2rem !important;
+    padding: 0 2.1rem !important;
     width: auto !important;
     max-width: none !important;
-    margin: 0 0 0 auto !important;
-    display: flex !important;
+    margin: 0 !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     white-space: nowrap !important;
@@ -1758,9 +1826,24 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     justify-content: center;
     width: 100%;
 }}
+.st-key-about_cta_btn,
+.st-key-feat_cta_btn,
+.st-key-guide_cta_btn {{
+    width: 100% !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+}}
+.st-key-about_cta_btn .stButton,
+.st-key-feat_cta_btn .stButton,
+.st-key-guide_cta_btn .stButton {{
+    width: auto !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 0 !important;
+}}
 .guide-robot-wrap img {{
     width: 100%;
-    max-width: 500px;
+    max-width: 560px;
     height: auto;
     display: block;
     mix-blend-mode: screen;
@@ -2197,13 +2280,181 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     .pub-pill-badge {{ margin: 0 auto 1rem auto; }}
     .st-key-pub_hero_ctas {{ margin: 0 auto !important; }}
 }}
+/* Redesigned About v2 styles (matches latest approved reference) */
+.about-why-wrap {{
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 1.4rem;
+    align-items: center;
+    background: linear-gradient(145deg, rgba(10, 26, 62, 0.78) 0%, rgba(5, 16, 40, 0.76) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    border-radius: 18px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+    margin-bottom: 1.65rem;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}}
+.about-why-wrap:hover {{
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.78);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), 0 0 28px rgba(6, 182, 212, 0.22);
+}}
+.about-why-art {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}}
+.about-why-art img {{
+    width: 175px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.48));
+}}
+.about-why-right {{
+    min-width: 0;
+}}
+.about-why-title {{
+    font-size: clamp(1.32rem, 2.1vw, 1.62rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-align: left !important;
+    margin: 0 0 0.35rem 0 !important;
+}}
+.about-why-title span {{
+    color: #22d3ee !important;
+}}
+.about-mini-grid {{
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0.85rem 0 0.95rem 0;
+}}
+.about-mini-card {{
+    background: linear-gradient(160deg, rgba(14, 34, 78, 0.78) 0%, rgba(7, 20, 50, 0.76) 100%);
+    border: 1px solid rgba(96, 165, 250, 0.32);
+    border-radius: 13px;
+    padding: 0.9rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}}
+.about-mini-card:hover {{
+    transform: translateY(-3px);
+    border-color: rgba(34, 211, 238, 0.8);
+    box-shadow: 0 10px 24px rgba(6, 182, 212, 0.22);
+}}
+.about-mini-label {{
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.32;
+}}
+.about-timeline {{
+    display: flex;
+    flex-direction: column;
+    gap: 0.88rem;
+    position: relative;
+    padding-left: 0.2rem;
+    margin-top: 0.3rem;
+}}
+.about-timeline::before {{
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    background: linear-gradient(180deg, #818cf8 0%, #3b82f6 50%, #22d3ee 100%);
+    opacity: 0.65;
+}}
+.about-tl-item {{
+    display: flex;
+    align-items: flex-start;
+    gap: 0.95rem;
+    position: relative;
+    z-index: 1;
+    transition: transform 0.2s ease;
+}}
+.about-tl-item:hover {{
+    transform: translateX(4px);
+}}
+.about-tl-num {{
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}}
+.about-tl-copy {{
+    text-align: left;
+    min-width: 0;
+}}
+.about-tl-title {{
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0 0 0.14rem 0;
+}}
+.about-tl-desc {{
+    color: #cbd5e1 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.44 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.about-left-head {{
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 0.85rem 0;
+}}
+.about-left-head h2 {{
+    font-size: clamp(1.3rem, 2vw, 1.56rem) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+    text-align: left !important;
+}}
+.about-left-head h2 span {{
+    color: #22d3ee !important;
+}}
+.about-hero-laptop img {{
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    display: block;
+    mix-blend-mode: screen;
+    filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.34));
+    user-select: none;
+    pointer-events: none;
+}}
+@media (max-width: 1024px) {{
+    .about-why-wrap {{ grid-template-columns: 1fr; }}
+    .about-mini-grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+}}
+@media (max-width: 640px) {{
+    .about-mini-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+    .about-why-title {{ text-align: center !important; }}
+}}
 @media (max-width: 640px) {{
     .pub-bottom-cards, .pub-grid-2, .pub-grid-3 {{ grid-template-columns: 1fr; }}
-}}
-</style>
-</div>""",
-        unsafe_allow_html=True,
-    )
+}}"""
+    compact_css = "\n".join(line.strip() for line in raw_css.splitlines() if line.strip())
+    st.markdown(f"<style>\n{compact_css}\n</style>", unsafe_allow_html=True)
 
     # Ambient bottom dotted wave SVG
     st.markdown(
@@ -2316,13 +2567,13 @@ def _render_public_home() -> None:
 
 
 def _render_public_about() -> None:
-    robot_url = _load_hero_robot_data_url()
-    clipboard_url = _load_asset_data_url("about_clipboard.png")
+    laptop_url = _load_asset_data_url("about_hero_laptop.png") or _load_hero_robot_data_url()
     target_url = _load_asset_data_url("about_target.png")
+    growth_url = _load_asset_data_url("about_growth_chart.png")
 
-    # 2. ABOUT HERO SECTION
+    # 1. ABOUT HERO SECTION
     with st.container(key="pub_about_hero"):
-        col_left, col_right = st.columns([1.22, 0.92], gap="large", vertical_alignment="center")
+        col_left, col_right = st.columns([1.18, 0.96], gap="large", vertical_alignment="center")
         with col_left:
             st.markdown(
                 f"""<div class="pub-animate">
@@ -2334,13 +2585,12 @@ def _render_public_about() -> None:
                 unsafe_allow_html=True,
             )
         with col_right:
-            if robot_url:
+            if laptop_url:
                 st.markdown(
-                    f'<div class="pub-robot-wrap pub-animate"><img src="{robot_url}" alt="InterviewSense AI Robot Assistant"/></div>',
+                    f'<div class="pub-robot-wrap about-hero-laptop pub-animate"><img src="{laptop_url}" alt="InterviewSense AI laptop and robot assistant"/></div>',
                     unsafe_allow_html=True,
                 )
 
-    # Subtle glowing dotted-wave separator
     st.markdown(
         """<div class="about-wave-divider" aria-hidden="true">
 <svg viewBox="0 0 1280 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
@@ -2359,84 +2609,65 @@ def _render_public_about() -> None:
         unsafe_allow_html=True,
     )
 
-    # 3. WHY WE BUILT INTERVIEWSENSE AI & OUR OBJECTIVE
-    clipboard_html = (
-        f'<div class="about-card-art"><img src="{clipboard_url}" alt="Glowing interview checklist clipboard"/></div>'
-        if clipboard_url
-        else ""
-    )
-    target_html = (
-        f'<div class="about-card-art"><img src="{target_url}" alt="Glowing target objective"/></div>'
+    # 2. WHY WE BUILT INTERVIEWSENSE AI? (Target left + 5 mini-cards + Our solution strip)
+    target_left_html = (
+        f'<div class="about-why-art"><img src="{target_url}" alt="Glowing target objective"/></div>'
         if target_url
         else ""
     )
-
+    mini_cards_html = "".join(
+        f'<div class="about-mini-card"><div class="guide-mini-icon">{icon_svg}</div><div class="about-mini-label">{label}</div></div>'
+        for icon_svg, label in _ABOUT_CHALLENGE_MINI
+    )
     st.markdown(
-        f"""<div class="about-split-grid pub-animate">
-<div class="about-glass-card">
-<h2 class="about-card-heading">Why We Built InterviewSense <span>AI</span></h2>
-<div class="about-card-body-row">
-<div class="about-card-copy">
+        f"""<div class="about-why-wrap pub-animate">
+{target_left_html}
+<div class="about-why-right">
+<h2 class="about-why-title">Why We Built <span>InterviewSense AI?</span></h2>
 <p class="about-card-intro">Many students and job seekers face difficulties preparing for interviews because they lack:</p>
-<ul class="about-check-list">
-<li>{_CHECK_CIRCLE_SVG}<span>Opportunities to practise realistic interviews.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Confidence when answering interview questions.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Detailed feedback on their responses.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Understanding of their communication and presentation.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>A structured way to monitor their improvement.</span></li>
-</ul>
-</div>
-{clipboard_html}
-</div>
+<div class="about-mini-grid">{mini_cards_html}</div>
 <div class="about-solution-strip">
 <div class="about-sol-icon">{_LIGHTBULB_SVG}</div>
-<p class="about-sol-text"><strong>Our Solution:</strong> InterviewSense AI brings interview practice and performance analysis together in one platform, allowing candidates to practise, evaluate their performance, and identify areas for improvement.</p>
-</div>
-</div>
-<div class="about-glass-card">
-<h2 class="about-card-heading">Our <span>Objective</span></h2>
-<div class="about-card-body-row">
-<div class="about-card-copy">
-<p class="about-card-intro">Our objective is to provide an interactive and accessible interview preparation environment that helps candidates:</p>
-<ul class="about-check-list">
-<li>{_CHECK_CIRCLE_SVG}<span>Improve interview communication.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Practise HR and Technical questions.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Understand their strengths and weaknesses.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Receive structured performance feedback.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Track progress across multiple attempts.</span></li>
-<li>{_CHECK_CIRCLE_SVG}<span>Prepare more effectively for real-world interviews.</span></li>
-</ul>
-</div>
-{target_html}
+<p class="about-sol-text"><strong>Our solution:</strong> InterviewSense AI brings interview practice and performance analysis together in one platform, allowing candidates to practise, evaluate their performance and identify areas that need improvement.</p>
 </div>
 </div>
 </div>""",
         unsafe_allow_html=True,
     )
 
-    # 4. HOW INTERVIEWSENSE AI WORKS
-    workflow_parts = []
-    for idx, (num, icon_svg, title, desc) in enumerate(_WORKFLOW_STEPS):
-        workflow_parts.append(
-            f'<div class="about-wf-card">'
-            f'<div class="about-wf-num">{num}</div>'
-            f'<div class="about-wf-icon">{icon_svg}</div>'
-            f'<div class="about-wf-title">{title}</div>'
-            f'<p class="about-wf-desc">{desc}</p>'
-            f'</div>'
-        )
-        if idx < len(_WORKFLOW_STEPS) - 1:
-            workflow_parts.append(f'<div class="about-wf-arrow">{_WORKFLOW_ARROW_SVG}</div>')
-    workflow_html = "".join(workflow_parts)
-
+    # 3. OUR OBJECTIVE (left) & 4. HOW IT WORKS? VERTICAL TIMELINE (right)
+    growth_html = (
+        f'<div class="about-card-art"><img src="{growth_url}" alt="Rising performance growth chart"/></div>'
+        if growth_url
+        else ""
+    )
+    timeline_html = "".join(
+        f'<div class="about-tl-item"><div class="about-tl-num">{num}</div><div class="about-tl-copy"><div class="about-tl-title">{title}</div><p class="about-tl-desc">{desc}</p></div></div>'
+        for num, title, desc in _ABOUT_TIMELINE_STEPS
+    )
     st.markdown(
-        f"""<div class="pub-animate">
-<div class="about-divider-heading">
-<div class="about-divider-line"></div>
-<h2 class="about-divider-title">How InterviewSense <span>AI</span> Works</h2>
-<div class="about-divider-line"></div>
+        f"""<div class="about-split-grid pub-animate">
+<div class="about-glass-card">
+<div class="about-left-head">{_ABOUT_SEC_ICONS["flag"]}<h2>Our <span>Objective</span></h2></div>
+<div class="about-card-body-row">
+<div class="about-card-copy">
+<p class="about-card-intro">To provide an interactive and accessible interview preparation environment that helps candidates:</p>
+<ul class="about-check-list">
+<li>{_CHECK_CIRCLE_SVG}<span>Improve interview communication.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Practise HR and Technical questions.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Understand their strengths and weaknesses.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Receive structured performance feedback.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Monitor their progress across multiple attempts.</span></li>
+<li>{_CHECK_CIRCLE_SVG}<span>Prepare more effectively for real-world interviews.</span></li>
+</ul>
 </div>
-<div class="about-workflow-row">{workflow_html}</div>
+{growth_html}
+</div>
+</div>
+<div class="about-glass-card">
+<div class="about-left-head">{_ABOUT_SEC_ICONS["gear"]}<h2>How It <span>Works?</span></h2></div>
+<div class="about-timeline">{timeline_html}</div>
+</div>
 </div>""",
         unsafe_allow_html=True,
     )
@@ -2450,12 +2681,11 @@ def _render_public_about() -> None:
         f'</div>'
         for icon_svg, title, desc in _ABOUT_DIFF_CARDS
     )
-
     st.markdown(
         f"""<div class="pub-animate">
 <div class="about-divider-heading">
 <div class="about-divider-line"></div>
-<h2 class="about-divider-title">What Makes InterviewSense <span>AI</span> Different?</h2>
+<h2 class="about-divider-title" style="display:inline-flex;align-items:center;gap:0.55rem;">{_ABOUT_SEC_ICONS["diamond"]}<span>What Makes InterviewSense <span style="color:#22d3ee;">AI</span> Different?</span></h2>
 <div class="about-divider-line"></div>
 </div>
 <div class="about-diff-grid">{diff_html}</div>
@@ -2471,10 +2701,9 @@ def _render_public_about() -> None:
         f'</div>'
         for icon_svg, text in _AUDIENCE_ITEMS
     )
-
     st.markdown(
         f"""<div class="about-audience-panel pub-animate">
-<h2 class="about-audience-heading">Designed for <span>Aspiring Professionals</span></h2>
+<div class="about-left-head" style="justify-content:center;margin-bottom:1.25rem;">{_ABOUT_SEC_ICONS["people"]}<h2>Designed for <span>Aspiring Professionals</span></h2></div>
 <div class="about-audience-row">{audience_html}</div>
 </div>""",
         unsafe_allow_html=True,
