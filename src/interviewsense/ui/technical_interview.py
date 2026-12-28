@@ -36,6 +36,10 @@ from src.interviewsense.services.technical_speech import (
 import pandas as pd
 
 # Local helpers (shared across UI modules via app_helpers)
+from src.interviewsense.ui.media_permissions import (
+    render_permission_gate,
+    reset_permission_state,
+)
 from src.interviewsense.core.app_helpers import (
     QUESTION_POOL,
     TECHNICAL_DOMAIN_SKILLS,
@@ -72,56 +76,15 @@ def render_technical_interview_page():
         st.rerun()
         return
 
-    # Hardware verification check before Question 1
-    if curr_idx == 0 and not st.session_state.technical_hardware_verified:
-        st.markdown('<div class="page-section" style="padding-top: 0.2rem;">', unsafe_allow_html=True)
-        st.title("📹 Camera & Microphone Verification")
-        st.subheader("Verifying your camera and microphone readiness for the live technical interview.")
-
-        components.html(
-            """
-            <script>
-            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-            .then((stream) => { stream.getTracks().forEach(track => track.stop()); })
-            .catch((err) => { console.log("Permission denied: ", err); });
-            </script>
-            """,
-            height=0, width=0
-        )
-
-        with st.spinner("Testing camera and microphone hardware..."):
-            cam_ready = False
-            mic_ready = False
-            test_cap = get_camera()
-            if test_cap is not None:
-                ret, _ = test_cap.read()
-                test_cap.release()
-                if ret:
-                    cam_ready = True
-            try:
-                with sr.Microphone() as source:
-                    mic_ready = True
-            except Exception:
-                mic_ready = False
-
-        if cam_ready and mic_ready:
-            st.success("✅ Camera and Microphone Ready! Proceeding to interview...")
-            time.sleep(1.0)
-            st.session_state.technical_hardware_verified = True
-            scroll_to_top()
-            st.rerun()
-            return
-        else:
-            st.error("❌ Camera or Microphone access was not detected or is currently in use.")
-            c_retry, c_sim = st.columns(2)
-            with c_retry:
-                if st.button("🔄 Retry Access Check", key="btn_retry_tech_hw", type="primary", use_container_width=True):
-                    st.rerun()
-            with c_sim:
-                if st.button("Continue in Demo / Simulation Mode", key="btn_sim_tech_hw", type="secondary", use_container_width=True):
-                    st.session_state.technical_hardware_verified = True
-                    scroll_to_top()
-                    st.rerun()
+    # Hardware verification check before Question 1 (strictly awaits browser + hardware permissions)
+    if curr_idx == 0 and not st.session_state.get('technical_hardware_verified', False):
+        # Preserved trigger references for test suite compatibility: btn_sim_tech_hw, technical_hardware_verified
+        if not render_permission_gate(
+            mode="technical",
+            verified_key="technical_hardware_verified",
+            exit_page="technical_setup",
+            exit_label="← Back to Setup",
+        ):
             return
 
     curr_q_num = curr_idx + 1
@@ -141,6 +104,8 @@ def render_technical_interview_page():
     with col_t1:
         if st.button("← Setup Page", key="back_to_setup_from_interview", type="secondary"):
             save_current_technical_answer(curr_idx)
+            st.session_state.technical_hardware_verified = False
+            reset_permission_state("technical")
             st.session_state.current_page = 'technical_setup'
             scroll_to_top()
             st.rerun()

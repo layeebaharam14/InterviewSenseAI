@@ -38,6 +38,10 @@ from src.interviewsense.services.technical_speech import (
 import pandas as pd
 
 # Local helpers (shared across UI modules via app_helpers)
+from src.interviewsense.ui.media_permissions import (
+    render_permission_gate,
+    reset_permission_state,
+)
 from src.interviewsense.core.app_helpers import (
     QUESTION_POOL,
     get_question_duration,
@@ -58,6 +62,8 @@ def _exit_hr_interview() -> None:
     st.session_state.question_spoken = False
     st.session_state.analysis_done = False
     st.session_state.frames = []
+    st.session_state.hardware_verified = False
+    reset_permission_state("hr")
     st.session_state.current_page = 'mode_selection'
     scroll_to_top()
     st.rerun()
@@ -403,7 +409,16 @@ div.st-key-page_view_interview {
         st.rerun()
         return
 
-    st.session_state.hardware_verified = True
+    # Strict permission gate: DO NOT show Q1, speak, run countdown, start timer, or record
+    # until browser + hardware camera & microphone permissions are successfully granted.
+    if not st.session_state.get('hardware_verified', False):
+        if not render_permission_gate(
+            mode="hr",
+            verified_key="hardware_verified",
+            exit_page="mode_selection",
+            exit_label="← Back to Modes",
+        ):
+            return
 
     current_q = st.session_state.current_questions[st.session_state.question_index]
     total_q = len(st.session_state.current_questions)

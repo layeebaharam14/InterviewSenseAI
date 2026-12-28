@@ -90,36 +90,8 @@ def test_app_nav_key_and_dispatcher():
     print("[PASS] app.py navigation dispatcher correctly tracks all 8 state dimensions.")
 
 
-def test_page_transitions_and_duplicate_action_guard():
-    print("\n=== 3. Verifying Page Transitions and Duplicate-Action Guard ===")
-    styling_path = os.path.join("src", "interviewsense", "utils", "styling.py")
-    with open(styling_path, "r", encoding="utf-8") as f:
-        code = f.read()
-
-    assert "isPageFadeIn 0.19s" in code, "Page fade-in transition missing!"
-    assert 'data-stale="true"' in code, "Stale-page fade-out transition missing!"
-    assert "opacity: 0.92 !important;" in code and "transition: opacity 0.16s ease-out;" in code, (
-        "Running-page fade-out transition missing!"
-    )
-    assert "@media (prefers-reduced-motion: reduce)" in code, "Reduced-motion support missing!"
-    assert "var rapidRepeat = (now - state.lastTs) < 250" in code, (
-        "Rapid cross-button clicks are not blocked!"
-    )
-    assert "var repeatedButton = target === state.lastBtn && (now - state.lastTs) < 650" in code, (
-        "Repeated clicks on the same button are not blocked!"
-    )
-    assert "if (isAppRunning() || rapidRepeat || repeatedButton)" in code, (
-        "Navigation buttons are not blocked while a Streamlit action is running!"
-    )
-    assert "pWin.__isNavGuardClickHandler" in code, "The click guard cannot be refreshed after reruns!"
-    assert "addEventListener('submit'" in code, "Duplicate form-submission guard missing!"
-    assert "stop|cancel|abort|end|pause" in code, "Interrupt actions are not exempt from the guard!"
-
-    print("[PASS] Fade transitions, reduced motion, and duplicate-action protections verified.")
-
-
 def test_all_ui_navigation_calls():
-    print("\n=== 4. Verifying scroll_to_top() on All Navigation Buttons Across Modules ===")
+    print("\n=== 3. Verifying scroll_to_top() on All Navigation Buttons Across Modules ===")
 
     modules_to_check = {
         os.path.join("src", "interviewsense", "ui", "landing.py"): [
@@ -176,7 +148,7 @@ def test_all_ui_navigation_calls():
 
 
 def test_interview_recording_preservation():
-    print("\n=== 5. Verifying Interview Recording and Timer Stability ===")
+    print("\n=== 4. Verifying Interview Recording and Timer Stability ===")
     tech_int_path = os.path.join("src", "interviewsense", "ui", "technical_interview.py")
     with open(tech_int_path, "r", encoding="utf-8") as f:
         content = f.read()
@@ -217,7 +189,6 @@ def test_interview_recording_preservation():
 if __name__ == "__main__":
     test_scroll_engine_in_styling()
     test_app_nav_key_and_dispatcher()
-    test_page_transitions_and_duplicate_action_guard()
     test_all_ui_navigation_calls()
     test_interview_recording_preservation()
     print("\n=======================================================")

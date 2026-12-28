@@ -37,6 +37,7 @@ from src.interviewsense.services.technical_speech import (
 import pandas as pd
 
 # Local helpers (shared across UI modules via app_helpers)
+from src.interviewsense.ui.media_permissions import reset_permission_state
 from src.interviewsense.core.app_helpers import (
     TECHNICAL_DOMAIN_SKILLS,
     QUESTION_POOL,
@@ -63,7 +64,8 @@ def start_mock_interview():
     st.session_state.question_spoken = False
     st.session_state.is_recording = False
     st.session_state.analysis_done = False
-    st.session_state.hardware_verified = True
+    st.session_state.hardware_verified = False
+    reset_permission_state("hr")
     st.session_state.frames = []
     st.session_state.last_audio_error = None
     st.session_state.hr_run_id = uuid.uuid4().hex
