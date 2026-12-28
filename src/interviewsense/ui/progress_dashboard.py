@@ -1288,10 +1288,9 @@ def render_progress_dashboard_page() -> None:
                     unsafe_allow_html=True,
                 )
 
-                active_insight = st.session_state.get("pd_active_insight_tab", "observations")
-                if active_insight not in ("observations", "recommendations"):
-                    active_insight = "observations"
-                    st.session_state["pd_active_insight_tab"] = active_insight
+                if "pd_active_insight_tab" not in st.session_state or st.session_state["pd_active_insight_tab"] not in ("observations", "recommendations"):
+                    st.session_state["pd_active_insight_tab"] = "observations"
+                active_insight = st.session_state["pd_active_insight_tab"]
 
                 with st.container(key="pd_insight_tabs_row"):
                     col_obs_btn, col_rec_btn = st.columns([1.0, 1.0], gap="small")
