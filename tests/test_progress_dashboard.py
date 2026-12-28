@@ -461,6 +461,43 @@ class TestProgressDashboardUI(unittest.TestCase):
         at.button(key="pd_toggle_all_history").click().run()
         self.assertFalse(at.session_state["pd_show_all_history"])
 
+    def test_personalised_insights_single_panel_toggle(self) -> None:
+        create_interview_session(
+            self.user["user_id"], "HR", interview_date="2026-12-01T10:00:00Z",
+            status="completed", total_score=70.0, feedback_summary="Verdict: Needs Improvement", db_path=self.db_path,
+        )
+        create_interview_session(
+            self.user["user_id"], "Technical", interview_date="2026-12-05T10:00:00Z",
+            status="completed", total_score=86.0, feedback_summary="Domain: Python", db_path=self.db_path,
+        )
+
+        at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=20)
+        self._login(at)
+        at.button(key="btn_open_progress_dashboard").click().run()
+        self.assertEqual(len(at.exception), 0)
+
+        # Default: Observations panel ONLY
+        md_obs = " ".join(m.value for m in at.markdown)
+        self.assertEqual(at.session_state["pd_active_insight_tab"], "observations")
+        self.assertIn('data-insight-panel="observations"', md_obs)
+        self.assertNotIn('data-insight-panel="recommendations"', md_obs)
+
+        # Switch to Recommendations panel ONLY
+        at.button(key="pd_btn_insight_recommendations").click().run()
+        self.assertEqual(len(at.exception), 0)
+        md_rec = " ".join(m.value for m in at.markdown)
+        self.assertEqual(at.session_state["pd_active_insight_tab"], "recommendations")
+        self.assertIn('data-insight-panel="recommendations"', md_rec)
+        self.assertNotIn('data-insight-panel="observations"', md_rec)
+
+        # Switch back to Observations panel ONLY
+        at.button(key="pd_btn_insight_observations").click().run()
+        self.assertEqual(len(at.exception), 0)
+        md_back = " ".join(m.value for m in at.markdown)
+        self.assertEqual(at.session_state["pd_active_insight_tab"], "observations")
+        self.assertIn('data-insight-panel="observations"', md_back)
+        self.assertNotIn('data-insight-panel="recommendations"', md_back)
+
 
 if __name__ == "__main__":
     unittest.main()

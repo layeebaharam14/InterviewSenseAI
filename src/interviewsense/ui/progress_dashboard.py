@@ -663,45 +663,171 @@ div[data-testid="stElementContainer"]:has(#top-anchor) {
 }
 .pd-js-val { color: #ffffff; font-size: 1.05rem; font-weight: 800; }
 .pd-js-lbl { color: #94a3b8; font-size: 0.74rem; margin-top: 2px; }
-.pd-insights-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin-top: 0.35rem;
+.st-key-pd_insight_tabs_row {
+    margin: 0.45rem 0 0.78rem 0 !important;
 }
-.pd-insight-subcard {
-    background: rgba(8, 24, 58, 0.7);
-    border: 1px solid rgba(56, 189, 248, 0.34);
-    border-radius: 14px;
-    padding: 0.95rem 1rem;
+.st-key-pd_insight_tabs_row div[data-testid="stHorizontalBlock"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0.78rem !important;
+    align-items: stretch !important;
+}
+.st-key-pd_insight_tabs_row [data-testid="stColumn"] {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+.st-key-pd_insight_tabs_row .stButton {
+    margin: 0 !important;
+    width: 100% !important;
+}
+.st-key-pd_ins_obs_wrap button,
+.st-key-pd_ins_rec_wrap button {
+    min-height: 54px !important;
+    height: 54px !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 14px !important;
+    font-size: 0.96rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em !important;
+    text-transform: none !important;
+    color: #e2e8f0 !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease !important;
+}
+.st-key-pd_ins_obs_wrap button {
+    background: linear-gradient(135deg, rgba(10, 32, 74, 0.76) 0%, rgba(5, 18, 44, 0.84) 100%) !important;
+    border: 1px solid rgba(34, 211, 238, 0.36) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(186, 230, 253, 0.14) !important;
+}
+.st-key-pd_ins_obs_wrap button:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(34, 211, 238, 0.82) !important;
+    color: #ffffff !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 22px rgba(6, 182, 212, 0.28) !important;
+}
+.st-key-pd_ins_obs_active button {
+    background: linear-gradient(115deg, rgba(14, 116, 144, 0.94) 0%, rgba(37, 99, 235, 0.92) 100%) !important;
+    border: 1.5px solid #22d3ee !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 28px rgba(6, 182, 212, 0.38), 0 0 20px rgba(34, 211, 238, 0.3), inset 0 1px 0 rgba(224, 242, 254, 0.28) !important;
+}
+.st-key-pd_ins_rec_wrap button {
+    background: linear-gradient(135deg, rgba(28, 22, 74, 0.76) 0%, rgba(10, 16, 44, 0.84) 100%) !important;
+    border: 1px solid rgba(167, 139, 250, 0.38) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(221, 214, 254, 0.14) !important;
+}
+.st-key-pd_ins_rec_wrap button:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(196, 181, 253, 0.86) !important;
+    color: #ffffff !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 22px rgba(139, 92, 246, 0.28) !important;
+}
+.st-key-pd_ins_rec_active button {
+    background: linear-gradient(115deg, rgba(109, 40, 217, 0.92) 0%, rgba(14, 165, 233, 0.88) 100%) !important;
+    border: 1.5px solid #c4b5fd !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.38), 0 0 20px rgba(167, 139, 250, 0.3), inset 0 1px 0 rgba(237, 233, 254, 0.28) !important;
+}
+@keyframes pdInsightPanelIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.pd-insight-panel {
+    width: 100%;
+    border-radius: 15px;
+    padding: 1.1rem 1.2rem;
     text-align: left;
+    box-sizing: border-box;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    animation: pdInsightPanelIn 0.2s ease-out;
 }
-.pd-insight-rec {
-    background: rgba(24, 20, 62, 0.68);
+.pd-insight-panel-obs {
+    background: linear-gradient(155deg, rgba(8, 28, 66, 0.82) 0%, rgba(5, 16, 40, 0.88) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+}
+.pd-insight-panel-rec {
+    background: linear-gradient(155deg, rgba(28, 20, 68, 0.8) 0%, rgba(10, 14, 42, 0.88) 100%);
+    border: 1px solid rgba(167, 139, 250, 0.42);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(221, 214, 254, 0.14);
+}
+.pd-insight-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin: 0 0 0.78rem 0;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+}
+.pd-insight-panel-rec .pd-insight-panel-head {
+    border-bottom-color: rgba(167, 139, 250, 0.2);
+}
+.pd-insight-panel-title {
+    color: #38bdf8;
+    font-size: 0.98rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.pd-insight-panel-rec .pd-insight-panel-title {
+    color: #c4b5fd;
+}
+.pd-insight-count {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #7dd3fc;
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 999px;
+    padding: 0.14rem 0.62rem;
+    white-space: nowrap;
+}
+.pd-insight-panel-rec .pd-insight-count {
+    color: #ddd6fe;
+    background: rgba(139, 92, 246, 0.18);
     border-color: rgba(167, 139, 250, 0.38);
 }
-.pd-insight-head {
-    color: #38bdf8;
-    font-size: 0.96rem;
-    font-weight: 700;
-    margin: 0 0 0.6rem 0;
-}
-.pd-insight-rec .pd-insight-head { color: #c4b5fd; }
 .pd-insight-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.52rem;
+    gap: 0.62rem;
 }
 .pd-insight-list li {
     display: flex;
     align-items: flex-start;
-    gap: 0.48rem;
-    color: #e2e8f0;
-    font-size: 0.85rem;
-    line-height: 1.44;
+    gap: 0.65rem;
+    color: #e8f1fb;
+    font-size: 0.91rem;
+    line-height: 1.54;
+    background: rgba(12, 32, 68, 0.56);
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    border-radius: 11px;
+    padding: 0.7rem 0.9rem;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+.pd-insight-panel-rec .pd-insight-list li {
+    background: rgba(34, 24, 78, 0.5);
+    border-color: rgba(167, 139, 250, 0.22);
+}
+.pd-insight-list li svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pd-insight-panel { animation: none; }
 }
 .pd-hist-table {
     width: 100%;
@@ -1161,21 +1287,67 @@ def render_progress_dashboard_page() -> None:
                     '<p class="pd-box-sub">Observations and recommendations grounded strictly in your saved SQLite records.</p>',
                     unsafe_allow_html=True,
                 )
-                obs_html = "".join(
-                    f'<li>{_SEC_ICONS["check_cyan"]}<span>{html.escape(o)}</span></li>'
-                    for o in (insights["observations"][:4] or ["Complete more interviews to unlock observations."])
-                )
-                rec_html = "".join(
-                    f'<li>{_SEC_ICONS["check_purple"]}<span>{html.escape(r)}</span></li>'
-                    for r in (insights["recommendations"][:4] or ["Complete more interviews to unlock recommendations."])
-                )
-                st.markdown(
-                    f"""<div class="pd-insights-pair">
-<div class="pd-insight-subcard"><div class="pd-insight-head">Your Observations</div><ul class="pd-insight-list">{obs_html}</ul></div>
-<div class="pd-insight-subcard pd-insight-rec"><div class="pd-insight-head">Recommendations</div><ul class="pd-insight-list">{rec_html}</ul></div>
+
+                active_insight = st.session_state.get("pd_active_insight_tab", "observations")
+                if active_insight not in ("observations", "recommendations"):
+                    active_insight = "observations"
+                    st.session_state["pd_active_insight_tab"] = active_insight
+
+                with st.container(key="pd_insight_tabs_row"):
+                    col_obs_btn, col_rec_btn = st.columns([1.0, 1.0], gap="small")
+                    with col_obs_btn:
+                        obs_state_key = "pd_ins_obs_active" if active_insight == "observations" else "pd_ins_obs_idle"
+                        with st.container(key="pd_ins_obs_wrap"):
+                            with st.container(key=obs_state_key):
+                                if st.button("💡  Your Observations", key="pd_btn_insight_observations", type="secondary", width="stretch"):
+                                    if active_insight != "observations":
+                                        st.session_state["pd_active_insight_tab"] = "observations"
+                                        st.rerun()
+                                        return
+                    with col_rec_btn:
+                        rec_state_key = "pd_ins_rec_active" if active_insight == "recommendations" else "pd_ins_rec_idle"
+                        with st.container(key="pd_ins_rec_wrap"):
+                            with st.container(key=rec_state_key):
+                                if st.button("🎯  Recommendations", key="pd_btn_insight_recommendations", type="secondary", width="stretch"):
+                                    if active_insight != "recommendations":
+                                        st.session_state["pd_active_insight_tab"] = "recommendations"
+                                        st.rerun()
+                                        return
+
+                if active_insight == "observations":
+                    obs_items = insights.get("observations") or ["Complete more interviews to unlock observations."]
+                    obs_html = "".join(
+                        f'<li>{_SEC_ICONS["check_cyan"]}<span>{html.escape(o)}</span></li>'
+                        for o in obs_items
+                    )
+                    count_lbl = f"{len(insights.get('observations') or [])} item(s)" if insights.get("observations") else "Getting started"
+                    st.markdown(
+                        f"""<div class="pd-insight-panel pd-insight-panel-obs" data-insight-panel="observations">
+<div class="pd-insight-panel-head">
+<span class="pd-insight-panel-title">💡 Your Observations</span>
+<span class="pd-insight-count">{count_lbl}</span>
+</div>
+<ul class="pd-insight-list">{obs_html}</ul>
 </div>""",
-                    unsafe_allow_html=True,
-                )
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    rec_items = insights.get("recommendations") or ["Complete more interviews to unlock recommendations."]
+                    rec_html = "".join(
+                        f'<li>{_SEC_ICONS["check_purple"]}<span>{html.escape(r)}</span></li>'
+                        for r in rec_items
+                    )
+                    count_lbl = f"{len(insights.get('recommendations') or [])} item(s)" if insights.get("recommendations") else "Getting started"
+                    st.markdown(
+                        f"""<div class="pd-insight-panel pd-insight-panel-rec" data-insight-panel="recommendations">
+<div class="pd-insight-panel-head">
+<span class="pd-insight-panel-title">🎯 Recommendations</span>
+<span class="pd-insight-count">{count_lbl}</span>
+</div>
+<ul class="pd-insight-list">{rec_html}</ul>
+</div>""",
+                        unsafe_allow_html=True,
+                    )
 
     # -----------------------------------------------------------------
     # 9. RECENT INTERVIEW ACTIVITY (LATEST 3) & VIEW ALL HISTORY TOGGLE
