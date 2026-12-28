@@ -11,6 +11,7 @@ import os
 import sys
 import re
 import markdown_it
+from unittest import mock
 
 # Ensure root directory is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -144,15 +145,86 @@ def test_technical_setup_ui():
     assert "elif not st.session_state.technical_difficulty:" in code, "Difficulty validation missing!"
     assert "elif not st.session_state.technical_num_questions:" in code, "Question count validation missing!"
 
-    # 6. Navigation buttons
+    # 6. Navigation and authenticated candidate profile
     assert "← Back to Modes" in code, "Back to Modes button missing!"
-    assert "Back to Home" in code, "Back to Home button missing!"
+    assert "Back to Home" not in code, "Redundant Back to Home button remains!"
+    assert "Candidate Profile (Optional)" not in code, "Optional candidate name prompt remains!"
+    assert "from src.interviewsense.auth import get_current_user" in code
+    assert "Automatically fetched from your account." in code
+    assert "disabled=True" in code
+    assert 'st.session_state.candidate_name = candidate_name' in code
 
-    # 7. Page guard and scroll reset
+    # 7. Page guard and navigation-only scroll reset
     assert "if st.session_state.get('current_page') != 'technical_setup':" in code, "Setup page guard missing!"
     assert "scroll_to_top()" in code, "scroll_to_top() call missing on setup generation!"
+    page_body = code.split("def render_technical_setup_page():", 1)[1]
+    assert "scroll_to_top()" not in page_body.split("# Navigation buttons", 1)[0], (
+        "Setup render must not reset scroll position on every interaction!"
+    )
+    domain_change = page_body.split("# Detect domain change and reset skills", 1)[1].split("# SECTION 2", 1)[0]
+    assert "st.rerun()" not in domain_change, "Domain selection should not trigger an extra rerun!"
+    skill_actions = page_body.split("# Select All / Clear Selection Controls", 1)[1].split("# Dynamic Checkboxes", 1)[0]
+    assert "st.rerun()" not in skill_actions, "Skill selection buttons should use their normal widget rerun!"
+    assert "id=\"technical-setup-page\"" in code, "Scoped setup page marker missing!"
 
     print("[PASS] Technical Setup UI verified: placeholders, containers, validation, and navigation intact.")
+
+
+def test_technical_setup_profile_name_and_selection_state():
+    from streamlit.testing.v1 import AppTest
+    from src.interviewsense.core.app_helpers import TECHNICAL_DOMAIN_SKILLS
+
+    def render_setup():
+        from unittest import mock
+        from src.interviewsense.ui import technical_setup
+
+        with mock.patch.object(
+            technical_setup,
+            "get_current_user",
+            return_value={"name": "Authenticated Example"},
+        ):
+            technical_setup.render_technical_setup_page()
+
+    at = AppTest.from_function(render_setup, default_timeout=15)
+    at.session_state["current_page"] = "technical_setup"
+    at.session_state["candidate_name"] = "Stale Name"
+    at.session_state["technical_domain"] = None
+    at.session_state["previous_technical_domain"] = None
+    at.session_state["technical_skills"] = []
+    at.session_state["technical_difficulty"] = None
+    at.session_state["technical_num_questions"] = None
+    at.run()
+
+    assert not at.exception, f"Technical setup raised an exception: {at.exception}"
+    assert at.session_state["candidate_name"] == "Authenticated Example"
+    assert at.text_input(key="candidate_name_setup_input").value == "Authenticated Example"
+
+    domain = "Java Programming"
+    at.selectbox(key="tech_domain_select").set_value(domain)
+    at.run()
+    assert at.session_state["technical_domain"] == domain
+
+    skills = TECHNICAL_DOMAIN_SKILLS[domain]
+    first_skill_key = f"skill_chk_{domain}_{skills[0]}"
+    at.checkbox(key=first_skill_key).set_value(True)
+    at.run()
+    assert at.session_state["technical_skills"] == [skills[0]]
+
+    at.button(key="btn_select_all_skills").click()
+    at.run()
+    assert at.session_state["technical_skills"] == skills
+
+    at.button(key="btn_clear_skills").click()
+    at.run()
+    assert at.session_state["technical_skills"] == []
+
+    at.selectbox(key="tech_diff_select").set_value("Advanced")
+    at.run()
+    at.selectbox(key="tech_num_q_select").set_value("5 Questions")
+    at.run()
+    assert at.session_state["technical_difficulty"] == "Advanced"
+    assert at.session_state["technical_num_questions"] == "5 Questions"
+    assert at.session_state["candidate_name"] == "Authenticated Example"
 
 
 def test_question_generation_3_questions():
@@ -212,6 +284,7 @@ if __name__ == "__main__":
     test_submission_ui_rendering()
     test_results_ui_rendering()
     test_technical_setup_ui()
+    test_technical_setup_profile_name_and_selection_state()
     test_question_generation_3_questions()
     test_live_interview_stability_and_audio()
     print("\nALL TECHNICAL UI & WORKFLOW TESTS PASSED 100%!")

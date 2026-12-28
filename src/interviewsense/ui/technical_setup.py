@@ -18,6 +18,7 @@ from src.interviewsense.analysis.audio_analysis import analyze_audio_behavior
 from src.interviewsense.core.scoring import calculate_scores
 from src.interviewsense.core.insights import generate_feedback
 from src.interviewsense.data.technical_questions import generate_technical_questions
+from src.interviewsense.services.gemini_questions import generate_technical_questions_with_fallback
 from src.interviewsense.analysis.technical_evaluation import (
     evaluate_technical_interview,
     evaluate_technical_answer,
@@ -34,6 +35,8 @@ from src.interviewsense.services.technical_speech import (
     cleanup_temp_audio,
 )
 import pandas as pd
+
+from src.interviewsense.auth import get_current_user
 
 # Local helpers (shared across UI modules via app_helpers)
 from src.interviewsense.ui.media_permissions import reset_permission_state
@@ -54,37 +57,54 @@ def render_technical_setup_page():
     if st.session_state.get('current_page') != 'technical_setup':
         return
 
-    st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
-    scroll_to_top()
+    st.markdown('<div id="technical-setup-page"></div>', unsafe_allow_html=True)
 
     # Navigation buttons
-    col_nav1, col_nav2, _ = st.columns([1.2, 1.2, 3])
+    col_nav1, _ = st.columns([1.2, 4.8])
     with col_nav1:
         if st.button("← Back to Modes", key="back_to_modes_btn", type="secondary"):
             st.session_state.current_page = 'mode_selection'
             scroll_to_top()
             st.rerun()
             return
-    with col_nav2:
-        if st.button("🏠 Back to Home", key="back_to_home_from_setup", type="secondary"):
-            st.session_state.current_page = 'landing'
-            st.session_state.current_tab = 'Home'
-            scroll_to_top()
-            st.rerun()
-            return
 
     st.markdown('<div class="page-section" style="padding-top: 0.2rem;">', unsafe_allow_html=True)
     st.title("⚙️ Configure Your Technical Interview")
-    st.subheader("Choose your technical domain and skills to generate an interview tailored to your knowledge.")
+    st.markdown(
+        '<p class="technical-setup-subtitle">Choose your domain, skills, difficulty and number of questions to generate a personalized technical interview.</p>',
+        unsafe_allow_html=True,
+    )
 
     # Scoped styling for setup elements and skill chips
     st.markdown("""
     <style>
+    body:has(#technical-setup-page) .main .block-container,
+    body:has(#technical-setup-page) [data-testid="stMainBlockContainer"] {
+        padding-top: 0.2rem !important;
+    }
+    #technical-setup-page {
+        display: none !important;
+    }
+    body:has(#technical-setup-page) h1 {
+        margin-bottom: 0.2rem !important;
+    }
+    body:has(#technical-setup-page) .technical-setup-subtitle {
+        color: #cbd5e1 !important;
+        font-size: 0.95rem !important;
+        line-height: 1.45 !important;
+        margin: 0 auto 0.65rem !important;
+        text-align: center !important;
+        max-width: 720px !important;
+    }
+    body:has(#technical-setup-page) div[data-testid="stVerticalBlockBorderWrapper"] {
+        padding: 12px 16px !important;
+        margin-bottom: 11px !important;
+    }
     .setup-step-header {
-        color: #38bdf8;
-        font-size: 1.2rem;
+        color: #f8fafc;
+        font-size: 1.05rem;
         font-weight: 700;
-        margin-bottom: 8px;
+        margin-bottom: 5px;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -100,6 +120,39 @@ def render_technical_setup_page():
         font-weight: 600;
         margin: 4px 4px 4px 0;
     }
+    body:has(#technical-setup-page) [data-testid="stTextInput"] input:disabled {
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        opacity: 1 !important;
+        background: rgba(4, 12, 32, 0.82) !important;
+        border-color: rgba(56, 189, 248, 0.58) !important;
+    }
+    body:has(#technical-setup-page) [data-testid="stSelectbox"] [role="combobox"] {
+        min-height: 42px !important;
+        border-radius: 10px !important;
+    }
+    body:has(#technical-setup-page) div[data-baseweb="popover"]:has([role="listbox"]),
+    body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"],
+    body:has(#technical-setup-page) div[role="listbox"] {
+        color: #f8fafc !important;
+        background: #07142c !important;
+        border: 1px solid rgba(56, 189, 248, 0.5) !important;
+        border-radius: 10px !important;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55) !important;
+    }
+    body:has(#technical-setup-page) div[role="listbox"] [role="option"],
+    body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"] [role="option"] {
+        color: #e2e8f0 !important;
+        background: transparent !important;
+    }
+    body:has(#technical-setup-page) div[role="listbox"] [role="option"]:hover,
+    body:has(#technical-setup-page) div[role="listbox"] [role="option"][aria-selected="true"],
+    body:has(#technical-setup-page) div[role="listbox"] [role="option"][aria-highlighted="true"],
+    body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+    body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] {
+        color: #ffffff !important;
+        background: rgba(14, 116, 184, 0.48) !important;
+    }
     .selected-summary-box {
         background: rgba(15, 23, 42, 0.7);
         border: 1px dashed rgba(56, 189, 248, 0.35);
@@ -111,18 +164,20 @@ def render_technical_setup_page():
     """, unsafe_allow_html=True)
 
     # CANDIDATE PROFILE SECTION
+    current_user = get_current_user()
+    candidate_name = str(current_user.get("name") or "").strip() if current_user else ""
+    st.session_state.candidate_name = candidate_name
+    st.session_state["candidate_name_setup_input"] = candidate_name
+
     with st.container(border=True):
-        st.markdown('<div class="setup-step-header">👤 Candidate Profile (Optional)</div>', unsafe_allow_html=True)
-        st.caption("Provide your name for personalized report generation and analytics scorecard.")
-        cand_input = st.text_input(
-            "Candidate Name",
-            value=st.session_state.get("candidate_name", ""),
-            placeholder="e.g. Alex Johnson",
+        st.markdown('<div class="setup-step-header">👤 Your Name</div>', unsafe_allow_html=True)
+        st.caption("Automatically fetched from your account.")
+        st.text_input(
+            "Your Name",
             key="candidate_name_setup_input",
-            label_visibility="collapsed"
+            label_visibility="collapsed",
+            disabled=True,
         )
-        if cand_input != st.session_state.get("candidate_name", ""):
-            st.session_state.candidate_name = cand_input.strip()
 
     # SECTION 1: DOMAIN SELECTION
     with st.container(border=True):
@@ -153,8 +208,6 @@ def render_technical_setup_page():
             for k in list(st.session_state.keys()):
                 if k.startswith("skill_chk_"):
                     del st.session_state[k]
-            if selected_domain is not None:
-                st.rerun()
 
     # SECTION 2: SKILL SELECTION
     with st.container(border=True):
@@ -172,13 +225,11 @@ def render_technical_setup_page():
                     st.session_state.technical_skills = list(available_skills)
                     for s in available_skills:
                         st.session_state[f"skill_chk_{st.session_state.technical_domain}_{s}"] = True
-                    st.rerun()
             with col_s2:
                 if st.button("✕ Clear Selection", key="btn_clear_skills", type="secondary"):
                     st.session_state.technical_skills = []
                     for s in available_skills:
                         st.session_state[f"skill_chk_{st.session_state.technical_domain}_{s}"] = False
-                    st.rerun()
 
             # Dynamic Checkboxes in 2 Columns
             col_left, col_right = st.columns(2)
@@ -263,8 +314,18 @@ def render_technical_setup_page():
             )
             st.session_state.technical_num_questions = selected_count
 
+    # Display persistent generation error (with retry) from an unsuccessful API attempt
+    gen_error = st.session_state.get("technical_generation_error")
+    if gen_error:
+        st.error(f"⚠️ {gen_error}")
+
     # SECTION 5: GENERATE TECHNICAL INTERVIEW BUTTON WITH VALIDATION & GENERATION ENGINE
-    if st.button("🚀 Generate Technical Interview", key="btn_generate_tech_interview", type="primary", use_container_width=True):
+    gen_clicked = st.button("🚀 Generate Technical Interview", key="btn_generate_tech_interview", type="primary", use_container_width=True)
+    retry_clicked = False
+    if gen_error:
+        retry_clicked = st.button("🔄 Retry Question Generation", key="btn_retry_tech_generation", type="secondary", use_container_width=True)
+
+    if gen_clicked or retry_clicked:
         # Validations
         if not st.session_state.technical_domain:
             st.error("Please select a technical domain.")
@@ -281,18 +342,29 @@ def render_technical_setup_page():
             except Exception:
                 num_q = 5
 
-            # Generate technical questions from the question bank
-            generated_qs = generate_technical_questions(
-                domain=st.session_state.technical_domain,
-                skills=st.session_state.technical_skills,
-                difficulty=st.session_state.technical_difficulty,
-                num_questions=num_q
-            )
+            with st.spinner(f"✨ Generating {num_q} tailored {st.session_state.technical_difficulty} questions for {st.session_state.technical_domain}..."):
+                gen_result = generate_technical_questions_with_fallback(
+                    domain=st.session_state.technical_domain,
+                    skills=st.session_state.technical_skills,
+                    difficulty=st.session_state.technical_difficulty,
+                    num_questions=num_q,
+                )
 
-            if not generated_qs:
-                st.error("Unable to find questions matching the selected criteria. Please select additional skills.")
+            if not gen_result.questions:
+                st.session_state.technical_generation_error = (
+                    gen_result.error_message
+                    or "Unable to generate questions matching the selected criteria. Please retry."
+                )
+                st.rerun()
+                return
             else:
-                st.session_state.technical_questions = generated_qs
+                st.session_state.technical_generation_error = None
+                st.session_state.technical_questions = gen_result.questions
+                st.session_state.technical_question_source = gen_result.source
+                st.session_state.technical_question_model = gen_result.model
+                st.session_state.technical_generation_notice = (
+                    gen_result.error_message if gen_result.fallback_used else None
+                )
                 st.session_state.technical_question_index = 0
                 st.session_state.technical_interview_stage = "QUESTION_DISPLAY"
                 st.session_state.technical_answers = {}
@@ -318,6 +390,8 @@ def render_technical_setup_page():
                         "tech_countdown_done_", "sub_edit_ans_", "text_area_q_"
                     ]):
                         del st.session_state[k]
+                if gen_result.fallback_used and gen_result.error_message:
+                    st.toast(gen_result.error_message, icon="⚠️")
                 st.session_state.current_page = 'technical_interview'
                 scroll_to_top()
                 st.rerun()

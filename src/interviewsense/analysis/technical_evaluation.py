@@ -205,10 +205,31 @@ def evaluate_technical_answer(question_data: Dict[str, Any], answer_text: str) -
     skill = question_data.get("skill", "General")
     difficulty = question_data.get("difficulty", "Intermediate")
     q_type = question_data.get("question_type", "Conceptual")
-    expected_ans = question_data.get("expected_answer", "Refer to standard documentation for technical specifics.")
-    key_concepts = question_data.get("key_concepts", [skill, domain])
-    important_points = question_data.get("important_points", [f"Core mechanics of {skill}"])
-    common_mistakes = question_data.get("common_mistakes", ["Providing vague or generic statements without technical detail."])
+    hidden_rubric = question_data.get("evaluation_rubric") if isinstance(question_data.get("evaluation_rubric"), dict) else {}
+    expected_ans = (
+        hidden_rubric.get("reference_answer")
+        or question_data.get("expected_answer")
+        or "Refer to standard documentation for technical specifics."
+    )
+    key_concepts = (
+        hidden_rubric.get("expected_concepts")
+        or question_data.get("key_concepts")
+        or [skill, domain]
+    )
+    important_points = (
+        hidden_rubric.get("important_answer_points")
+        or question_data.get("important_points")
+        or [f"Core mechanics of {skill}"]
+    )
+    common_mistakes = (
+        hidden_rubric.get("common_mistakes")
+        or question_data.get("common_mistakes")
+        or ["Providing vague or generic statements without technical detail."]
+    )
+    has_hidden_rubric = bool(hidden_rubric)
+    # Build effective dict so calculate_relevance() can also consult hidden expected concepts
+    effective_q_data = dict(question_data)
+    effective_q_data["key_concepts"] = key_concepts
 
     # 1. Blank Answer Handling
     if not clean_ans:
@@ -238,7 +259,7 @@ def evaluate_technical_answer(question_data: Dict[str, Any], answer_text: str) -
         }
 
     # 2. Relevance Scoring (Max 15)
-    rel_score, overlap_tokens = calculate_relevance(question_data, clean_ans)
+    rel_score, overlap_tokens = calculate_relevance(effective_q_data, clean_ans)
 
     # If completely irrelevant, heavily penalize and return early with low score (<= 10)
     if rel_score <= 1.0:
@@ -399,7 +420,10 @@ def evaluate_technical_answer(question_data: Dict[str, Any], answer_text: str) -
         "skill": skill,
         "difficulty": difficulty,
         "question_type": q_type,
-        "candidate_answer": clean_ans
+        "candidate_answer": clean_ans,
+        "question_id": question_data.get("question_id"),
+        "question_source": question_data.get("source", "seeded"),
+        "evaluation_rubric_used": has_hidden_rubric,
     }
 
 def classify_performance(score: float) -> str:

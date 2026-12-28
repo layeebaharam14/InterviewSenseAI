@@ -94,6 +94,10 @@ _INTERVIEW_RESET_KEYS = (
     "technical_overall_score",
     "technical_performance_level",
     "technical_evaluation_completed",
+    "technical_question_source",
+    "technical_question_model",
+    "technical_generation_error",
+    "technical_generation_notice",
 )
 
 _SESSION_LOCK = threading.RLock()

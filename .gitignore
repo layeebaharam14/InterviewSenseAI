@@ -5,6 +5,7 @@ __pycache__/
 .qodo/
 temp_*.wav
 .env
+.streamlit/secrets.toml
 .venv/
 env/
 scratch/
