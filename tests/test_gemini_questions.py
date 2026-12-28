@@ -30,12 +30,18 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.interviewsense.analysis.technical_evaluation import evaluate_technical_answer
 from src.interviewsense.services.gemini_questions import (
     DEFAULT_GEMINI_MODEL,
+    DEFAULT_OPENAI_MODEL,
+    SOURCE_LABELS,
     TechnicalQuestionSetResponse,
     _sanitize_error_message,
     classify_gemini_error,
+    classify_provider_error,
     generate_questions_with_gemini,
+    generate_questions_with_openai,
     generate_technical_questions_with_fallback,
     load_gemini_config,
+    load_openai_config,
+    select_strict_seeded_questions,
     validate_generated_questions,
 )
 
@@ -296,53 +302,177 @@ class TestGeminiQuestionGeneration(unittest.TestCase):
         self.assertEqual(c5, "network_error")
         self.assertFalse(fb5)
 
-    def test_06_fallback_only_for_api_key_failures(self):
-        # 1. Missing API key -> explicit seeded fallback allowed and used
-        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "", "GEMINI_MODEL": "gemini-3.5-flash-lite"}, clear=False):
-            with mock.patch("src.interviewsense.services.gemini_questions.load_gemini_config", return_value=("", "gemini-3.5-flash-lite")):
-                res_missing = generate_technical_questions_with_fallback(
+    def test_06_three_level_fallback_chain_gemini_openai_seeded(self):
+        openai_payload = {
+            "questions": [
+                _sample_q(
+                    1,
                     domain="Python Programming",
-                    skills=["Python Basics"],
+                    skill="Python Basics",
                     difficulty="Beginner",
-                    num_questions=3,
-                )
-        self.assertTrue(res_missing.fallback_used)
-        self.assertEqual(res_missing.source, "seeded_fallback")
-        self.assertEqual(len(res_missing.questions), 3)
-        self.assertIn("GEMINI_API_KEY", res_missing.error_message)
+                    question="What is the difference between a list and a tuple in Python?",
+                ),
+                _sample_q(
+                    2,
+                    domain="Python Programming",
+                    skill="Python Basics",
+                    difficulty="Beginner",
+                    question="How does an if-elif-else statement control execution flow in Python?",
+                ),
+                _sample_q(
+                    3,
+                    domain="Python Programming",
+                    skill="Python Basics",
+                    difficulty="Beginner",
+                    question="Write a short example showing how a dictionary stores key-value pairs in Python.",
+                ),
+            ]
+        }
+        parsed_openai = TechnicalQuestionSetResponse.model_validate(openai_payload)
 
-        # 2. Invalid API key from Gemini -> explicit seeded fallback allowed and used
-        fake_invalid = _FakeClient([_FakeAPIError("API key not valid", 401)])
-        res_invalid = generate_technical_questions_with_fallback(
+        class _FakeOpenAICompletions:
+            def __init__(self, result_or_exc, *, use_parse=True):
+                self._items = result_or_exc if isinstance(result_or_exc, list) else [result_or_exc]
+                self.calls = 0
+                self.use_parse = use_parse
+
+            def parse(self, **kwargs):
+                self.calls += 1
+                nxt = self._items.pop(0)
+                if isinstance(nxt, Exception):
+                    raise nxt
+                return nxt
+
+            def create(self, **kwargs):
+                self.calls += 1
+                nxt = self._items.pop(0)
+                if isinstance(nxt, Exception):
+                    raise nxt
+                return nxt
+
+        class _FakeOpenAIClient:
+            def __init__(self, result_or_exc):
+                self._comp = _FakeOpenAICompletions(result_or_exc)
+                self.beta = SimpleNamespace(chat=SimpleNamespace(completions=self._comp))
+                self.chat = SimpleNamespace(completions=self._comp)
+
+        def _openai_msg(parsed=None, content=""):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed, content=content))])
+
+        # 1. Gemini succeeds -> OpenAI MUST NOT be called
+        ok_gem = _FakeClient([SimpleNamespace(parsed=parsed_openai, text=json.dumps(openai_payload))])
+        spy_oa = _FakeOpenAIClient(_openai_msg(parsed=parsed_openai))
+        r1 = generate_technical_questions_with_fallback(
+            domain="Python Programming",
+            skills=["Python Basics"],
+            difficulty="Beginner",
+            num_questions=3,
+            client=ok_gem,
+            openai_client=spy_oa,
+        )
+        self.assertEqual(r1.source, "gemini")
+        self.assertEqual(r1.source_label, SOURCE_LABELS["gemini"])
+        self.assertEqual(spy_oa._comp.calls, 0)
+
+        # 2. Gemini fails (rate limit) -> OpenAI succeeds automatically
+        bad_gem = _FakeClient([_FakeAPIError("Rate limit reached", 429)])
+        good_oa = _FakeOpenAIClient(_openai_msg(parsed=parsed_openai))
+        r2 = generate_technical_questions_with_fallback(
+            domain="Python Programming",
+            skills=["Python Basics"],
+            difficulty="Beginner",
+            num_questions=3,
+            client=bad_gem,
+            openai_client=good_oa,
+        )
+        self.assertEqual(r2.source, "openai")
+        self.assertEqual(r2.source_label, SOURCE_LABELS["openai"])
+        self.assertEqual(good_oa._comp.calls, 1)
+        self.assertEqual(len(r2.questions), 3)
+        self.assertEqual(r2.provider_errors["gemini"], "rate_limit")
+        for q in r2.questions:
+            self.assertEqual(q["source"], "openai")
+            self.assertIn("evaluation_rubric", q)
+
+        # 3. Gemini returns invalid JSON across retries -> falls back to OpenAI
+        inv_gem = _FakeClient([SimpleNamespace(parsed=None, text="bad json")] * 3)
+        good_oa2 = _FakeOpenAIClient(_openai_msg(parsed=parsed_openai))
+        r3 = generate_technical_questions_with_fallback(
+            domain="Python Programming",
+            skills=["Python Basics"],
+            difficulty="Beginner",
+            num_questions=3,
+            client=inv_gem,
+            openai_client=good_oa2,
+        )
+        self.assertEqual(r3.source, "openai")
+        self.assertEqual(r3.provider_errors["gemini"], "invalid_json")
+
+        # 4. Both Gemini AND OpenAI fail -> strict exact-difficulty seeded fallback
+        fail_gem = _FakeClient([_FakeAPIError("API key not valid", 401)])
+        fail_oa = _FakeOpenAIClient(_FakeAPIError("Incorrect API key", 401))
+        r4 = generate_technical_questions_with_fallback(
+            domain="Python Programming",
+            skills=["Python Basics"],
+            difficulty="Beginner",
+            num_questions=3,
+            client=fail_gem,
+            openai_client=fail_oa,
+        )
+        self.assertTrue(r4.fallback_used)
+        self.assertEqual(r4.source, "seeded_fallback")
+        self.assertEqual(r4.source_label, SOURCE_LABELS["seeded_fallback"])
+        self.assertEqual(len(r4.questions), 3)
+        for q in r4.questions:
+            self.assertEqual(q["difficulty"], "Beginner")
+            self.assertEqual(q["source"], "seeded_fallback")
+
+        # 5. OpenAI returns invalid output across retries -> falls back to seeded bank
+        fail_gem2 = _FakeClient([ConnectionError("offline")])
+        inv_oa = _FakeOpenAIClient([_openai_msg(parsed=None, content="{broken")] * 3)
+        r5 = generate_technical_questions_with_fallback(
             domain="Java Programming",
             skills=["Core Java"],
             difficulty="Beginner",
             num_questions=3,
-            client=fake_invalid,
+            client=fail_gem2,
+            openai_client=inv_oa,
         )
-        self.assertTrue(res_invalid.fallback_used)
-        self.assertEqual(res_invalid.source, "seeded_fallback")
-        self.assertEqual(len(res_invalid.questions), 3)
+        self.assertTrue(r5.fallback_used)
+        self.assertEqual(r5.source, "seeded_fallback")
+        self.assertEqual(r5.provider_errors["openai"], "invalid_json")
+        self.assertEqual(len(r5.questions), 3)
+        self.assertTrue(all(q["difficulty"] == "Beginner" for q in r5.questions))
 
-        # 3. Non-key failure (rate limit / quota / network) -> NO silent seeded fallback!
-        fake_rate = _FakeClient([_FakeAPIError("Rate limit reached", 429)])
-        res_rate = generate_technical_questions_with_fallback(
+        # 6. Strict seeded selector never mixes Advanced into Beginner
+        strict_qs = select_strict_seeded_questions(
             domain="Python Programming",
             skills=["Python Basics"],
-            difficulty="Intermediate",
-            num_questions=3,
-            client=fake_rate,
+            difficulty="Beginner",
+            num_questions=10,
         )
-        self.assertFalse(res_rate.fallback_used)
-        self.assertEqual(res_rate.questions, [])
-        self.assertEqual(res_rate.error_code, "rate_limit")
+        self.assertTrue(len(strict_qs) >= 5)
+        self.assertTrue(all(q["difficulty"] == "Beginner" for q in strict_qs))
+        self.assertEqual(len({q["question"] for q in strict_qs}), len(strict_qs))
+
+        # 7. OpenAI secret key redaction
+        fake_sk = "sk-proj-TestSecretKey1234567890ABCDEF"
+        self.assertNotIn(fake_sk, _sanitize_error_message(f"Auth failed with {fake_sk}", fake_sk))
+        oa_code, _, oa_fb = classify_provider_error(_FakeAPIError("Incorrect API key", 401), "OpenAI", fake_sk)
+        self.assertEqual(oa_code, "invalid_api_key")
+        self.assertTrue(oa_fb)
 
     def test_07_default_model_when_unset(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("GEMINI_MODEL", None)
             os.environ.pop("GEMINI_API_KEY", None)
-            _, model = load_gemini_config()
-            self.assertEqual(model, DEFAULT_GEMINI_MODEL)
+            os.environ.pop("OPENAI_MODEL", None)
+            os.environ.pop("OPENAI_API_KEY", None)
+            with mock.patch("src.interviewsense.services.gemini_questions._read_secret_value", return_value=""):
+                _, g_model = load_gemini_config()
+                _, o_model = load_openai_config()
+            self.assertEqual(g_model, DEFAULT_GEMINI_MODEL)
+            self.assertEqual(o_model, DEFAULT_OPENAI_MODEL)
 
 def _run_tech_setup_app():
     from src.interviewsense.ui.technical_setup import render_technical_setup_page

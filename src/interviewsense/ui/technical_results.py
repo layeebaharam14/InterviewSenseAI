@@ -52,9 +52,9 @@ from src.interviewsense.core.app_helpers import (
 def render_technical_results_page():
     """Renders the Step 6 Final Technical Interview Results Dashboard (Phase 4 Full Analytics)."""
     st.markdown('<div id="top-anchor"></div>', unsafe_allow_html=True)
-    scroll_to_top()
     if not st.session_state.get("technical_questions"):
         st.session_state.current_page = 'technical_setup'
+        scroll_to_top()
         st.rerun()
         return
 
@@ -74,7 +74,6 @@ def render_technical_results_page():
             st.rerun()
             return
 
-    scroll_to_top()
     results = st.session_state.technical_evaluation_results
     overall_sc = results.get("overall_score", 0)
     perf_level = results.get("performance_level", "Good")
@@ -757,8 +756,33 @@ def render_technical_results_page():
 
     st.write("---")
 
+    # Scoped glassmorphism styling solely for the View Progress Dashboard button
+    st.markdown(
+        "<style>"
+        ".st-key-btn_view_progress_dashboard_from_results button{"
+        "background:linear-gradient(135deg,rgba(8,32,68,0.88),rgba(6,22,48,0.92))!important;"
+        "border:1px solid rgba(56,189,248,0.55)!important;"
+        "color:#e0f2fe!important;"
+        "border-radius:12px!important;"
+        "font-weight:700!important;"
+        "box-shadow:0 4px 18px rgba(14,165,233,0.22),inset 0 1px 0 rgba(186,230,253,0.16)!important;"
+        "backdrop-filter:blur(12px)!important;"
+        "-webkit-backdrop-filter:blur(12px)!important;"
+        "transition:transform 0.2s ease,border-color 0.2s ease,box-shadow 0.2s ease,background 0.2s ease!important;"
+        "}"
+        ".st-key-btn_view_progress_dashboard_from_results button:hover{"
+        "background:linear-gradient(135deg,rgba(14,56,108,0.94),rgba(8,34,70,0.96))!important;"
+        "border-color:#22d3ee!important;"
+        "color:#ffffff!important;"
+        "transform:translateY(-2px)!important;"
+        "box-shadow:0 8px 26px rgba(6,182,212,0.38)!important;"
+        "}"
+        "</style>",
+        unsafe_allow_html=True,
+    )
+
     # Navigation and Restart
-    col_nav1, col_nav2 = st.columns(2)
+    col_nav1, col_nav2, col_nav3 = st.columns(3, gap="medium")
     with col_nav1:
         if st.button("🔄 Retake Technical Interview", key="btn_retake_tech_interview", type="primary", use_container_width=True):
             # Clean up temporary audio files from previous session
@@ -795,6 +819,12 @@ def render_technical_results_page():
             st.rerun()
 
     with col_nav2:
+        if st.button("View Progress Dashboard →", key="btn_view_progress_dashboard_from_results", type="secondary", use_container_width=True):
+            st.session_state.current_page = 'progress_dashboard'
+            scroll_to_top()
+            st.rerun()
+
+    with col_nav3:
         if st.button("🏠 Back to Home", key="btn_back_to_home_from_results", type="secondary", use_container_width=True):
             st.session_state.current_page = 'landing'
             st.session_state.current_tab = 'Home'
@@ -802,7 +832,6 @@ def render_technical_results_page():
             st.rerun()
 
     st.markdown('</div>', unsafe_allow_html=True)
-    scroll_to_top()
 
 
 # Backward-compatibility alias

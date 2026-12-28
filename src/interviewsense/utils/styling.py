@@ -1343,7 +1343,7 @@ div[data-testid="stElementContainer"]:has(#is-page-transitions-marker) {
     padding: 0 !important;
 }
 @keyframes isPageFadeIn {
-    from { opacity: 0.01; }
+    from { opacity: 0.35; }
     to { opacity: 1; }
 }
 @keyframes isNavShimmer {
@@ -1352,7 +1352,8 @@ div[data-testid="stElementContainer"]:has(#is-page-transitions-marker) {
 }
 div[class*="st-key-page_view_"],
 div[class*="st-key-pub_tab_view_"] {
-    animation: isPageFadeIn 0.19s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: isPageFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
 }
 div[class*="st-key-pub_tab_view_"] {
     margin: 0 !important;
@@ -1363,9 +1364,15 @@ div[class*="st-key-pub_tab_view_"] {
 }
 div[class*="st-key-page_view_"][data-stale="true"],
 div[class*="st-key-pub_tab_view_"][data-stale="true"] {
-    opacity: 0 !important;
-    transition: opacity 0.14s ease-out !important;
+    opacity: 0.72 !important;
+    transition: opacity 0.16s ease-out !important;
     pointer-events: none !important;
+}
+button[data-testid^="stBaseButton"] {
+    touch-action: manipulation;
+}
+[data-testid="stApp"][data-test-script-state="running"] {
+    cursor: progress;
 }
 [data-testid="stApp"]::before {
     content: "";
@@ -1397,9 +1404,11 @@ div[class*="st-key-pub_tab_view_"][data-stale="true"] {
     [data-testid="stApp"][data-test-script-state="running"]::before {
         animation: none !important;
         transition: none !important;
+        will-change: auto;
     }
     div[class*="st-key-page_view_"][data-stale="true"],
     div[class*="st-key-pub_tab_view_"][data-stale="true"] {
+        opacity: 1 !important;
         transition: none !important;
     }
 }

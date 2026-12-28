@@ -176,12 +176,24 @@ def test_technical_setup_profile_name_and_selection_state():
 
     def render_setup():
         from unittest import mock
+        from types import SimpleNamespace
         from src.interviewsense.ui import technical_setup
 
         with mock.patch.object(
             technical_setup,
             "get_current_user",
             return_value={"name": "Authenticated Example"},
+        ), mock.patch.object(
+            technical_setup,
+            "generate_technical_questions_with_fallback",
+            return_value=SimpleNamespace(
+                questions=[{"question": "Explain a Java interface."}],
+                source="fixture",
+                model=None,
+                error_message=None,
+                fallback_used=False,
+                source_label="Test questions",
+            ),
         ):
             technical_setup.render_technical_setup_page()
 
@@ -224,6 +236,15 @@ def test_technical_setup_profile_name_and_selection_state():
     at.run()
     assert at.session_state["technical_difficulty"] == "Advanced"
     assert at.session_state["technical_num_questions"] == "5 Questions"
+    assert at.session_state["candidate_name"] == "Authenticated Example"
+
+    at.button(key="btn_generate_tech_interview").click()
+    at.run()
+    assert not at.exception, f"Technical interview generation raised an exception: {at.exception}"
+    assert at.session_state["current_page"] == "technical_interview"
+    assert at.session_state["technical_questions"] == [
+        {"question": "Explain a Java interface."}
+    ]
     assert at.session_state["candidate_name"] == "Authenticated Example"
 
 

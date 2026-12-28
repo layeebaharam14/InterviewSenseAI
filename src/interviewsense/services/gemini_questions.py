@@ -26,7 +26,14 @@ from pydantic import BaseModel, Field, ValidationError
 logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 MAX_GENERATION_ATTEMPTS = 3
+
+SOURCE_LABELS = {
+    "gemini": "AI-generated using Gemini.",
+    "openai": "AI-generated using OpenAI.",
+    "seeded_fallback": "Using built-in questions because AI services are unavailable.",
+}
 
 VALID_DIFFICULTIES = ("Beginner", "Intermediate", "Advanced")
 VALID_QUESTION_TYPES = (
@@ -152,10 +159,10 @@ class TechnicalQuestionSetResponse(BaseModel):
 
 @dataclass
 class GeminiGenerationResult:
-    """Outcome of a technical question generation attempt."""
+    """Outcome of a technical question generation attempt across Gemini -> OpenAI -> Seeded."""
 
     questions: List[Dict[str, Any]] = field(default_factory=list)
-    source: str = "none"  # "gemini" | "seeded_fallback" | "none"
+    source: str = "none"  # "gemini" | "openai" | "seeded_fallback" | "none"
     model: Optional[str] = None
     error_code: Optional[str] = None
     error_message: Optional[str] = None
@@ -163,6 +170,9 @@ class GeminiGenerationResult:
     fallback_allowed: bool = False
     validation_issues: List[str] = field(default_factory=list)
     attempts: int = 0
+    requested_count: int = 0
+    source_label: str = ""
+    provider_errors: Dict[str, str] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -176,44 +186,43 @@ def _sanitize_error_message(message: str, api_key: str = "") -> str:
     if api_key and len(api_key) >= 6:
         clean = clean.replace(api_key, "[REDACTED]")
     clean = re.sub(r"AIza[0-9A-Za-z_\-]{20,}", "[REDACTED]", clean)
+    clean = re.sub(r"sk-[0-9A-Za-z_\-]{16,}", "[REDACTED]", clean)
     clean = re.sub(r"(?i)(api[_-]?key\s*[:=]\s*)['\"]?[^\s'\",&]+", r"\1[REDACTED]", clean)
+    clean = re.sub(r"(?i)(bearer\s+)[0-9A-Za-z._\-]+", r"\1[REDACTED]", clean)
     return clean.strip()
 
 
-def load_gemini_config() -> Tuple[str, str]:
-    """Read ``GEMINI_API_KEY`` and ``GEMINI_MODEL`` from Streamlit secrets securely.
-
-    Never logs or exposes the returned API key.
-    """
-    api_key = ""
-    model = ""
-
+def _read_secret_value(key_name: str) -> str:
+    """Read a single secret value from Streamlit secrets, then environment, safely."""
+    value = ""
     try:
         import streamlit as st
 
         secrets = getattr(st, "secrets", None)
         if secrets is not None:
             try:
-                api_key = str(secrets["GEMINI_API_KEY"]).strip()
+                value = str(secrets[key_name]).strip()
             except Exception:
-                api_key = ""
-            try:
-                model = str(secrets["GEMINI_MODEL"]).strip()
-            except Exception:
-                model = ""
+                value = ""
     except Exception:
-        # Running outside a Streamlit runtime (e.g. unit tests or CLI scripts)
-        api_key = ""
-        model = ""
+        value = ""
 
-    if not api_key:
-        api_key = str(os.environ.get("GEMINI_API_KEY", "")).strip()
-    if not model:
-        model = str(os.environ.get("GEMINI_MODEL", "")).strip()
+    if not value:
+        value = str(os.environ.get(key_name, "")).strip()
+    return value
 
-    if not model:
-        model = DEFAULT_GEMINI_MODEL
 
+def load_gemini_config() -> Tuple[str, str]:
+    """Read ``GEMINI_API_KEY`` and ``GEMINI_MODEL`` from Streamlit secrets securely."""
+    api_key = _read_secret_value("GEMINI_API_KEY")
+    model = _read_secret_value("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+    return api_key, model
+
+
+def load_openai_config() -> Tuple[str, str]:
+    """Read ``OPENAI_API_KEY`` and ``OPENAI_MODEL`` from Streamlit secrets securely."""
+    api_key = _read_secret_value("OPENAI_API_KEY")
+    model = _read_secret_value("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
     return api_key, model
 
 
@@ -423,8 +432,9 @@ def normalize_gemini_question(
     skills: List[str],
     difficulty: str,
     model_name: str,
+    source: str = "gemini",
 ) -> Dict[str, Any]:
-    """Convert a validated Gemini schema object into the app's canonical question dict.
+    """Convert a validated AI schema object into the app's canonical question dict.
 
     Preserves all existing fields expected by ``technical_evaluation.py``,
     ``technical_interview.py``, ``technical_results.py``, and ``technical_report_pdf.py``
@@ -478,7 +488,7 @@ def normalize_gemini_question(
         ],
         # Complete hidden rubric for evaluator consumption
         "evaluation_rubric": hidden_rubric,
-        "source": "gemini",
+        "source": source,
         "model": model_name,
     }
 
@@ -488,48 +498,49 @@ def normalize_gemini_question(
 # ---------------------------------------------------------------------------
 
 
-def classify_gemini_error(exc: Exception, api_key: str = "") -> Tuple[str, str, bool]:
-    """Classify a Gemini SDK exception into ``(error_code, user_message, fallback_allowed)``.
-
-    ``fallback_allowed`` is ``True`` strictly for API-key authentication failures.
-    """
+def classify_provider_error(
+    exc: Exception, provider: str = "Gemini", api_key: str = ""
+) -> Tuple[str, str, bool]:
+    """Classify a Gemini or OpenAI SDK exception safely without exposing secrets."""
     status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     raw = _sanitize_error_message(str(exc), api_key=api_key)
     low = raw.lower()
+    env_key = "GEMINI_API_KEY" if provider == "Gemini" else "OPENAI_API_KEY"
+    env_model = "GEMINI_MODEL" if provider == "Gemini" else "OPENAI_MODEL"
 
     if (
         status_code in (401, 403)
         or "api_key_invalid" in low
         or "api key not valid" in low
         or "invalid api key" in low
+        or "incorrect api key" in low
+        or "authentication" in low
         or "permission_denied" in low
         or "unauthenticated" in low
     ):
         return (
             "invalid_api_key",
-            "The configured Gemini API key is invalid or unauthorized. "
-            "Verify GEMINI_API_KEY in .streamlit/secrets.toml.",
+            f"The configured {provider} API key is invalid or unauthorized ({env_key}).",
             True,
         )
 
-    if status_code == 429 or "resource_exhausted" in low or "quota" in low:
-        if "quota" in low and "rate" not in low:
+    if status_code == 429 or "resource_exhausted" in low or "quota" in low or "insufficient_quota" in low or "rate limit" in low:
+        if ("quota" in low or "insufficient_quota" in low) and "rate" not in low:
             return (
                 "quota_exceeded",
-                "Gemini API quota has been exhausted. Check your billing/quota limits or retry later.",
+                f"{provider} API quota has been exhausted.",
                 False,
             )
         return (
             "rate_limit",
-            "Gemini API rate limit reached. Please wait a moment and click Retry.",
+            f"{provider} API rate limit reached.",
             False,
         )
 
-    if status_code == 404 or ("model" in low and ("not found" in low or "unavailable" in low or "not supported" in low)):
+    if status_code == 404 or ("model" in low and ("not found" in low or "unavailable" in low or "not supported" in low or "does not exist" in low)):
         return (
             "model_unavailable",
-            "The configured GEMINI_MODEL is unavailable or unsupported. "
-            "Check GEMINI_MODEL in .streamlit/secrets.toml and retry.",
+            f"The configured {env_model} is unavailable or unsupported.",
             False,
         )
 
@@ -538,28 +549,34 @@ def classify_gemini_error(exc: Exception, api_key: str = "") -> Tuple[str, str, 
         or "getaddrinfo" in low
         or "connection" in low
         or "timed out" in low
+        or "timeout" in low
         or "network" in low
         or "dns" in low
         or "name resolution" in low
     ):
         return (
             "network_error",
-            "Unable to reach the Gemini API. Check your internet connection and click Retry.",
+            f"Unable to reach the {provider} API due to a network error.",
             False,
         )
 
     if isinstance(exc, ValidationError) or "json" in low or "schema" in low:
         return (
             "invalid_json",
-            "Gemini returned an invalid structured response. Please click Retry.",
+            f"{provider} returned an invalid structured response.",
             False,
         )
 
     return (
         "api_error",
-        f"Gemini question generation failed: {raw[:220] or 'unexpected error'}. Please retry.",
+        f"{provider} question generation failed.",
         False,
     )
+
+
+def classify_gemini_error(exc: Exception, api_key: str = "") -> Tuple[str, str, bool]:
+    """Backward-compatible wrapper for Gemini error classification."""
+    return classify_provider_error(exc, provider="Gemini", api_key=api_key)
 
 
 # ---------------------------------------------------------------------------
@@ -759,7 +776,7 @@ def generate_questions_with_gemini(
     )
 
 
-def generate_technical_questions_with_fallback(
+def generate_questions_with_openai(
     domain: str,
     skills: List[str],
     difficulty: str,
@@ -770,12 +787,292 @@ def generate_technical_questions_with_fallback(
     client: Any = None,
     max_attempts: int = MAX_GENERATION_ATTEMPTS,
 ) -> GeminiGenerationResult:
-    """Primary entry point for Technical Interview setup.
+    """Generate and validate structured technical interview questions using OpenAI."""
+    if difficulty not in VALID_DIFFICULTIES:
+        difficulty = "Intermediate"
+    clean_skills = [str(s).strip() for s in (skills or []) if str(s).strip()]
+    if not domain or not clean_skills or num_questions < 1:
+        return GeminiGenerationResult(
+            error_code="invalid_input",
+            error_message="Please select a valid domain, at least one skill, and a positive question count.",
+            requested_count=num_questions,
+        )
 
-    Always attempts Gemini first. Falls back to the validated fixed seeded bank
-    ONLY when the API key is missing or fails authentication.
+    cfg_key, cfg_model = load_openai_config()
+    active_key = api_key if api_key is not None else cfg_key
+    active_model = (model or cfg_model or DEFAULT_OPENAI_MODEL).strip()
+
+    if client is None and _is_placeholder_api_key(active_key):
+        return GeminiGenerationResult(
+            model=active_model,
+            error_code="missing_api_key",
+            error_message="OPENAI_API_KEY is not configured in .streamlit/secrets.toml.",
+            fallback_allowed=True,
+            requested_count=num_questions,
+        )
+
+    if client is None:
+        try:
+            from openai import OpenAI
+        except ImportError:
+            return GeminiGenerationResult(
+                model=active_model,
+                error_code="sdk_missing",
+                error_message="The `openai` Python SDK is not installed.",
+                requested_count=num_questions,
+            )
+        try:
+            client = OpenAI(api_key=active_key)
+        except Exception as exc:
+            code, msg, allow_fb = classify_provider_error(exc, provider="OpenAI", api_key=active_key)
+            return GeminiGenerationResult(
+                model=active_model,
+                error_code=code,
+                error_message=msg,
+                fallback_allowed=allow_fb,
+                requested_count=num_questions,
+            )
+
+    last_issues: List[str] = []
+    last_error_code = "validation_failed"
+    last_error_msg = "OpenAI generated questions failed validation."
+
+    for attempt in range(1, max(1, max_attempts) + 1):
+        prompt = build_gemini_prompt(
+            domain=domain,
+            skills=clean_skills,
+            difficulty=difficulty,
+            num_questions=num_questions,
+            validation_feedback=last_issues or None,
+        )
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are a senior technical interviewer designing fair, accurate, "
+                    "difficulty-appropriate interview questions with strict hidden evaluation rubrics. "
+                    "Respond strictly with JSON matching the requested schema."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ]
+
+        try:
+            parse_fn = getattr(getattr(getattr(client, "beta", None), "chat", None), "completions", None)
+            if parse_fn is not None and hasattr(parse_fn, "parse"):
+                response = parse_fn.parse(
+                    model=active_model,
+                    messages=messages,
+                    response_format=TechnicalQuestionSetResponse,
+                    temperature=0.4,
+                )
+            else:
+                response = client.chat.completions.create(
+                    model=active_model,
+                    messages=messages,
+                    response_format={"type": "json_object"},
+                    temperature=0.4,
+                )
+        except Exception as exc:
+            code, msg, allow_fb = classify_provider_error(exc, provider="OpenAI", api_key=active_key)
+            return GeminiGenerationResult(
+                model=active_model,
+                error_code=code,
+                error_message=msg,
+                fallback_allowed=allow_fb,
+                attempts=attempt,
+                requested_count=num_questions,
+            )
+
+        # Parse structured output from either beta.chat.completions.parse or chat.completions.create
+        validated: Optional[TechnicalQuestionSetResponse] = None
+        try:
+            choice0 = response.choices[0]
+            msg_obj = choice0.message
+            parsed_obj = getattr(msg_obj, "parsed", None)
+            if parsed_obj is not None:
+                validated = (
+                    parsed_obj
+                    if isinstance(parsed_obj, TechnicalQuestionSetResponse)
+                    else TechnicalQuestionSetResponse.model_validate(
+                        parsed_obj.model_dump() if hasattr(parsed_obj, "model_dump") else parsed_obj
+                    )
+                )
+            else:
+                raw_text = getattr(msg_obj, "content", None) or ""
+                if not str(raw_text).strip():
+                    last_error_code = "invalid_json"
+                    last_error_msg = "OpenAI returned an empty response."
+                    last_issues = ["Return a complete JSON object containing `questions`."]
+                    continue
+                validated = TechnicalQuestionSetResponse.model_validate_json(str(raw_text))
+        except Exception:
+            last_error_code = "invalid_json"
+            last_error_msg = "OpenAI returned malformed JSON output."
+            last_issues = ["Return strictly valid JSON matching the requested schema."]
+            continue
+
+        is_valid, issues = validate_generated_questions(
+            validated.questions,
+            domain=domain,
+            skills=clean_skills,
+            difficulty=difficulty,
+            num_questions=num_questions,
+        )
+        if not is_valid:
+            logger.warning(
+                "OpenAI validation failed on attempt %d/%d: %s",
+                attempt,
+                max_attempts,
+                "; ".join(issues[:3]),
+            )
+            last_error_code = "validation_failed"
+            last_error_msg = (
+                "OpenAI generated questions did not pass quality validation: "
+                + "; ".join(issues[:2])
+            )
+            last_issues = issues
+            continue
+
+        normalized = [
+            normalize_gemini_question(
+                q,
+                idx=idx,
+                domain=domain,
+                skills=clean_skills,
+                difficulty=difficulty,
+                model_name=active_model,
+                source="openai",
+            )
+            for idx, q in enumerate(validated.questions, start=1)
+        ]
+        return GeminiGenerationResult(
+            questions=normalized,
+            source="openai",
+            model=active_model,
+            attempts=attempt,
+            requested_count=num_questions,
+            source_label=SOURCE_LABELS["openai"],
+        )
+
+    return GeminiGenerationResult(
+        model=active_model,
+        error_code=last_error_code,
+        error_message=last_error_msg,
+        validation_issues=last_issues,
+        attempts=max(1, max_attempts),
+        requested_count=num_questions,
+    )
+
+
+def select_strict_seeded_questions(
+    domain: str,
+    skills: List[str],
+    difficulty: str,
+    num_questions: int,
+) -> List[Dict[str, Any]]:
+    """Select unique seeded questions matching the EXACT requested difficulty.
+
+    Never relaxes difficulty (e.g., never gives Advanced questions to a Beginner
+    interview). Prioritizes selected skills first (round-robin), then draws from
+    other skills in the same domain at the exact same difficulty if needed.
     """
-    result = generate_questions_with_gemini(
+    import random
+    from src.interviewsense.data.technical_questions import (
+        QUESTION_BANK,
+        enrich_question_rubric,
+    )
+
+    if domain not in QUESTION_BANK:
+        matched_domain = next(
+            (d for d in QUESTION_BANK if domain.lower() in d.lower() or d.lower() in domain.lower()),
+            None,
+        )
+        if not matched_domain:
+            return []
+        domain = matched_domain
+
+    domain_data = QUESTION_BANK[domain]
+    if difficulty not in VALID_DIFFICULTIES:
+        difficulty = "Intermediate"
+
+    selected_skills = [s for s in (skills or []) if s in domain_data]
+    if not selected_skills:
+        selected_skills = list(domain_data.keys())
+    other_skills = [s for s in domain_data.keys() if s not in selected_skills]
+
+    selected_questions: List[Dict[str, Any]] = []
+    seen_norm: set[str] = set()
+
+    def _fill_from_skills(skill_group: List[str]) -> None:
+        buckets: Dict[str, List[Dict[str, Any]]] = {}
+        for sk in skill_group:
+            items = []
+            for raw_q in domain_data.get(sk, {}).get(difficulty, []):
+                item = dict(raw_q)
+                item["domain"] = domain
+                item["skill"] = sk
+                item["difficulty"] = difficulty
+                item = enrich_question_rubric(item)
+                items.append(item)
+            random.shuffle(items)
+            buckets[sk] = items
+
+        ordered_skills = list(skill_group)
+        random.shuffle(ordered_skills)
+        progressed = True
+        while len(selected_questions) < num_questions and progressed:
+            progressed = False
+            for sk in ordered_skills:
+                if len(selected_questions) >= num_questions:
+                    break
+                while buckets[sk]:
+                    cand = buckets[sk].pop(0)
+                    norm_text = _normalize_text(cand.get("question", ""))
+                    if norm_text and norm_text not in seen_norm:
+                        seen_norm.add(norm_text)
+                        cand["question_id"] = f"S{len(selected_questions) + 1}"
+                        cand["source"] = "seeded_fallback"
+                        selected_questions.append(cand)
+                        progressed = True
+                        break
+
+    # 1. Exact difficulty from selected skills
+    _fill_from_skills(selected_skills)
+    # 2. If still short, exact difficulty ONLY from sibling skills in the same domain
+    if len(selected_questions) < num_questions and other_skills:
+        _fill_from_skills(other_skills)
+
+    random.shuffle(selected_questions)
+    for idx, q in enumerate(selected_questions, start=1):
+        q["question_id"] = f"S{idx}"
+    return selected_questions
+
+
+def generate_technical_questions_with_fallback(
+    domain: str,
+    skills: List[str],
+    difficulty: str,
+    num_questions: int,
+    *,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    client: Any = None,
+    openai_api_key: Optional[str] = None,
+    openai_model: Optional[str] = None,
+    openai_client: Any = None,
+    max_attempts: int = MAX_GENERATION_ATTEMPTS,
+) -> GeminiGenerationResult:
+    """Automatic 3-level Technical Interview question generator:
+
+    1. Google Gemini API (primary)
+    2. OpenAI API (automatic backup whenever Gemini fails or returns invalid output)
+    3. Existing seeded question bank at the EXACT requested difficulty (final fallback)
+    """
+    provider_errors: Dict[str, str] = {}
+
+    # LEVEL 1: Google Gemini
+    gemini_result = generate_questions_with_gemini(
         domain=domain,
         skills=skills,
         difficulty=difficulty,
@@ -785,52 +1082,72 @@ def generate_technical_questions_with_fallback(
         client=client,
         max_attempts=max_attempts,
     )
-    if result.questions:
-        return result
+    if gemini_result.questions:
+        gemini_result.requested_count = num_questions
+        gemini_result.source_label = SOURCE_LABELS["gemini"]
+        return gemini_result
 
-    if result.fallback_allowed:
-        from src.interviewsense.data.technical_questions import generate_technical_questions
+    provider_errors["gemini"] = gemini_result.error_code or "failed"
+    logger.info("Gemini unavailable (%s); attempting OpenAI fallback.", provider_errors["gemini"])
 
-        seeded = generate_technical_questions(
-            domain=domain,
-            skills=skills,
-            difficulty=difficulty,
-            num_questions=num_questions,
-        )
-        # Tag fallback explicitly and validate domain/difficulty coverage
-        tagged: List[Dict[str, Any]] = []
-        for idx, q in enumerate(seeded, start=1):
-            item = dict(q)
-            item.setdefault("question_id", f"S{idx}")
-            item["source"] = "seeded_fallback"
-            tagged.append(item)
+    # LEVEL 2: OpenAI
+    openai_result = generate_questions_with_openai(
+        domain=domain,
+        skills=skills,
+        difficulty=difficulty,
+        num_questions=num_questions,
+        api_key=openai_api_key,
+        model=openai_model,
+        client=openai_client,
+        max_attempts=max_attempts,
+    )
+    if openai_result.questions:
+        openai_result.requested_count = num_questions
+        openai_result.source_label = SOURCE_LABELS["openai"]
+        openai_result.provider_errors = provider_errors
+        return openai_result
 
-        if not tagged:
-            return GeminiGenerationResult(
-                model=result.model,
-                error_code=result.error_code,
-                error_message=(
-                    f"{result.error_message} Fallback question bank also had no questions "
-                    f"matching {domain} / {skills}."
-                ),
-                fallback_allowed=True,
-                fallback_used=False,
-                attempts=result.attempts,
-            )
+    provider_errors["openai"] = openai_result.error_code or "failed"
+    logger.info("OpenAI unavailable (%s); falling back to seeded bank.", provider_errors["openai"])
 
-        exact_diff = [q for q in tagged if q.get("difficulty") == difficulty]
+    # LEVEL 3: Strict exact-difficulty seeded question bank
+    seeded = select_strict_seeded_questions(
+        domain=domain,
+        skills=skills,
+        difficulty=difficulty,
+        num_questions=num_questions,
+    )
+    if not seeded:
         return GeminiGenerationResult(
-            questions=tagged,
-            source="seeded_fallback",
-            model=result.model,
-            error_code=result.error_code,
+            source="none",
+            error_code="all_providers_failed",
             error_message=(
-                f"{result.error_message} Explicitly fell back to the fixed seeded "
-                f"question bank ({len(exact_diff)}/{len(tagged)} exact '{difficulty}' match)."
+                f"Both AI providers are unavailable and the built-in question bank has no "
+                f"{difficulty} questions matching {domain}."
             ),
+            fallback_used=False,
             fallback_allowed=True,
-            fallback_used=True,
-            attempts=result.attempts,
+            requested_count=num_questions,
+            provider_errors=provider_errors,
         )
 
-    return result
+    if len(seeded) < num_questions:
+        notice = (
+            f"{SOURCE_LABELS['seeded_fallback']} "
+            f"Found {len(seeded)} of {num_questions} matching {difficulty} questions for {domain}."
+        )
+    else:
+        notice = SOURCE_LABELS["seeded_fallback"]
+
+    return GeminiGenerationResult(
+        questions=seeded,
+        source="seeded_fallback",
+        model=None,
+        error_code=gemini_result.error_code,
+        error_message=notice,
+        fallback_used=True,
+        fallback_allowed=True,
+        requested_count=num_questions,
+        source_label=SOURCE_LABELS["seeded_fallback"],
+        provider_errors=provider_errors,
+    )

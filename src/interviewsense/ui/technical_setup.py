@@ -68,7 +68,6 @@ def render_technical_setup_page():
             st.rerun()
             return
 
-    st.markdown('<div class="page-section" style="padding-top: 0.2rem;">', unsafe_allow_html=True)
     st.title("⚙️ Configure Your Technical Interview")
     st.markdown(
         '<p class="technical-setup-subtitle">Choose your domain, skills, difficulty and number of questions to generate a personalized technical interview.</p>',
@@ -77,15 +76,28 @@ def render_technical_setup_page():
 
     # Scoped styling for setup elements and skill chips
     st.markdown("""
+    <div id="technical-setup-style-marker"></div>
     <style>
+    div[data-testid="stElementContainer"]:has(#technical-setup-page),
+    div[data-testid="stElementContainer"]:has(#technical-setup-style-marker) {
+        display: none !important;
+    }
     body:has(#technical-setup-page) .main .block-container,
     body:has(#technical-setup-page) [data-testid="stMainBlockContainer"] {
         padding-top: 0.2rem !important;
+    }
+    body:has(#technical-setup-page) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+    }
+    body:has(#technical-setup-page) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.st-key-page_view_technical_setup) {
+        margin-top: 0.4rem !important;
     }
     #technical-setup-page {
         display: none !important;
     }
     body:has(#technical-setup-page) h1 {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
         margin-bottom: 0.2rem !important;
     }
     body:has(#technical-setup-page) .technical-setup-subtitle {
@@ -131,6 +143,8 @@ def render_technical_setup_page():
         min-height: 42px !important;
         border-radius: 10px !important;
     }
+    body:has(#technical-setup-page) .react-aria-Popover:not(:has(.pm-card-root)),
+    body:has(#technical-setup-page) .react-aria-ListBox,
     body:has(#technical-setup-page) div[data-baseweb="popover"]:has([role="listbox"]),
     body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"],
     body:has(#technical-setup-page) div[role="listbox"] {
@@ -140,11 +154,16 @@ def render_technical_setup_page():
         border-radius: 10px !important;
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55) !important;
     }
+    body:has(#technical-setup-page) .react-aria-ListBoxItem,
     body:has(#technical-setup-page) div[role="listbox"] [role="option"],
     body:has(#technical-setup-page) [data-testid="stSelectboxVirtualDropdown"] [role="option"] {
         color: #e2e8f0 !important;
         background: transparent !important;
     }
+    body:has(#technical-setup-page) .react-aria-ListBoxItem:hover,
+    body:has(#technical-setup-page) .react-aria-ListBoxItem[data-hovered],
+    body:has(#technical-setup-page) .react-aria-ListBoxItem[data-focused],
+    body:has(#technical-setup-page) .react-aria-ListBoxItem[aria-selected="true"],
     body:has(#technical-setup-page) div[role="listbox"] [role="option"]:hover,
     body:has(#technical-setup-page) div[role="listbox"] [role="option"][aria-selected="true"],
     body:has(#technical-setup-page) div[role="listbox"] [role="option"][aria-highlighted="true"],
@@ -170,19 +189,24 @@ def render_technical_setup_page():
     st.session_state["candidate_name_setup_input"] = candidate_name
 
     with st.container(border=True):
-        st.markdown('<div class="setup-step-header">👤 Your Name</div>', unsafe_allow_html=True)
-        st.caption("Automatically fetched from your account.")
-        st.text_input(
-            "Your Name",
-            key="candidate_name_setup_input",
-            label_visibility="collapsed",
-            disabled=True,
-        )
+        col_name_info, col_name_value = st.columns([1, 1.4], vertical_alignment="center")
+        with col_name_info:
+            st.markdown('<div class="setup-step-header">👤 Your Name</div>', unsafe_allow_html=True)
+            st.caption("Automatically fetched from your account.")
+        with col_name_value:
+            st.text_input(
+                "Your Name",
+                key="candidate_name_setup_input",
+                label_visibility="collapsed",
+                disabled=True,
+            )
 
     # SECTION 1: DOMAIN SELECTION
     with st.container(border=True):
-        st.markdown('<div class="setup-step-header">📌 1. Select Your Technical Domain</div>', unsafe_allow_html=True)
-        st.caption("Select the primary programming language or computer science domain for your interview.")
+        col_domain_info, col_domain_value = st.columns([1, 1.2], vertical_alignment="center")
+        with col_domain_info:
+            st.markdown('<div class="setup-step-header">📌 1. Select Your Technical Domain</div>', unsafe_allow_html=True)
+            st.caption("Select the primary programming language or computer science domain for your interview.")
 
         domain_list = list(TECHNICAL_DOMAIN_SKILLS.keys())
         current_domain_idx = (
@@ -191,14 +215,15 @@ def render_technical_setup_page():
             else None
         )
 
-        selected_domain = st.selectbox(
-            "Technical Domain",
-            options=domain_list,
-            index=current_domain_idx,
-            placeholder="Select your domain",
-            key="tech_domain_select",
-            label_visibility="collapsed"
-        )
+        with col_domain_value:
+            selected_domain = st.selectbox(
+                "Technical Domain",
+                options=domain_list,
+                index=current_domain_idx,
+                placeholder="Select your domain",
+                key="tech_domain_select",
+                label_visibility="collapsed"
+            )
 
         # Detect domain change and reset skills
         if selected_domain != st.session_state.previous_technical_domain:
@@ -363,7 +388,9 @@ def render_technical_setup_page():
                 st.session_state.technical_question_source = gen_result.source
                 st.session_state.technical_question_model = gen_result.model
                 st.session_state.technical_generation_notice = (
-                    gen_result.error_message if gen_result.fallback_used else None
+                    gen_result.error_message
+                    if gen_result.fallback_used
+                    else gen_result.source_label
                 )
                 st.session_state.technical_question_index = 0
                 st.session_state.technical_interview_stage = "QUESTION_DISPLAY"
@@ -390,11 +417,17 @@ def render_technical_setup_page():
                         "tech_countdown_done_", "sub_edit_ans_", "text_area_q_"
                     ]):
                         del st.session_state[k]
-                if gen_result.fallback_used and gen_result.error_message:
-                    st.toast(gen_result.error_message, icon="⚠️")
+                if gen_result.source == "gemini":
+                    st.toast("AI-generated using Gemini.", icon="✨")
+                elif gen_result.source == "openai":
+                    st.toast("AI-generated using OpenAI.", icon="🤖")
+                elif gen_result.fallback_used:
+                    st.toast(
+                        gen_result.error_message or "Using built-in questions because AI services are unavailable.",
+                        icon="ℹ️",
+                    )
                 st.session_state.current_page = 'technical_interview'
                 scroll_to_top()
                 st.rerun()
                 return
 
-    st.markdown('</div>', unsafe_allow_html=True)
