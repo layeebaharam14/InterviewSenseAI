@@ -24,7 +24,6 @@ import speech_recognition as sr
 import streamlit as st
 import streamlit.components.v2 as st_v2
 
-from src.interviewsense.core.app_helpers import get_camera
 from src.interviewsense.utils.styling import scroll_to_top
 
 InterviewMode = Literal["hr", "technical"]
@@ -251,6 +250,8 @@ def reset_permission_state(mode: InterviewMode) -> None:
 
 def verify_python_hardware_access() -> tuple[bool, bool]:
     """Verify server-side webcam and microphone can actually be opened and released."""
+    from src.interviewsense.core.app_helpers import get_camera
+
     cam_ready = False
     mic_ready = False
 

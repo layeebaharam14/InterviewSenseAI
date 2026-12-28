@@ -14,6 +14,10 @@ from src.interviewsense.analysis.video_analysis import (
     analyze_technical_question_frames,
     calculate_overall_visual_analysis,
 )
+from src.interviewsense.ui.face_presence import (
+    FacePresenceMonitor,
+    update_face_presence_warning,
+)
 from src.interviewsense.analysis.audio_analysis import analyze_audio_behavior
 from src.interviewsense.core.scoring import calculate_scores
 from src.interviewsense.core.insights import generate_feedback
@@ -201,6 +205,7 @@ def render_technical_interview_page():
     # 2. Centered camera viewport slot
     col_cam_l, col_cam_c, col_cam_r = st.columns([1, 6, 1])
     with col_cam_c:
+        face_warning_placeholder = st.empty()
         camera_placeholder = st.empty()
 
     # 3. Timer & guidance banner
@@ -312,6 +317,7 @@ def render_technical_interview_page():
 
     start_time = time.time()
     sampled_frames = []
+    face_monitor = FacePresenceMonitor()
 
     while time.time() - start_time < 15.0:
         elapsed = time.time() - start_time
@@ -322,6 +328,7 @@ def render_technical_interview_page():
             if not ret:
                 camera.release()
                 camera = None
+                face_warning_placeholder.empty()
                 camera_placeholder.warning("⚠️ Webcam feed interrupted. Continuing to record audio response...")
             else:
                 rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -330,6 +337,11 @@ def render_technical_interview_page():
                 # Sample 1 frame per second for MediaPipe facial & behavioral analysis
                 if int(elapsed) >= len(sampled_frames):
                     sampled_frames.append(rgb_frame)
+                    update_face_presence_warning(
+                        face_warning_placeholder,
+                        face_monitor,
+                        rgb_frame,
+                    )
 
         # Update countdown display (15 down to 0)
         timer_color = "#4ade80" if remaining > 7 else ("#facc15" if remaining > 3 else "#ef4444")
@@ -351,6 +363,7 @@ def render_technical_interview_page():
     # =========================================================================
     if camera is not None:
         camera.release()
+    face_warning_placeholder.empty()
     camera_placeholder.empty()
     timer_placeholder.empty()
 

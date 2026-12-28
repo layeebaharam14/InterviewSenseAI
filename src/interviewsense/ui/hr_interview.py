@@ -15,6 +15,10 @@ from src.interviewsense.analysis.video_analysis import (
     analyze_technical_question_frames,
     calculate_overall_visual_analysis,
 )
+from src.interviewsense.ui.face_presence import (
+    FacePresenceMonitor,
+    update_face_presence_warning,
+)
 from src.interviewsense.analysis.audio_analysis import analyze_audio_behavior
 from src.interviewsense.core.scoring import calculate_scores
 from src.interviewsense.core.insights import generate_feedback
@@ -468,6 +472,7 @@ div.st-key-page_view_interview {
                 unsafe_allow_html=True,
             )
             with st.container(key="hr_cam_frame"):
+                face_warning_placeholder = st.empty()
                 camera_placeholder = st.empty()
             timer_placeholder = st.empty()
 
@@ -486,6 +491,7 @@ div.st-key-page_view_interview {
             return
 
         start_time = time.time()
+        face_monitor = FacePresenceMonitor()
 
         while time.time() - start_time < record_duration:
             ret, frame = camera.read()
@@ -503,6 +509,11 @@ div.st-key-page_view_interview {
             elapsed = time.time() - start_time
             if int(elapsed) >= len(st.session_state.frames):
                 st.session_state.frames.append(rgb_frame)
+                update_face_presence_warning(
+                    face_warning_placeholder,
+                    face_monitor,
+                    rgb_frame,
+                )
 
             # Update timer UI with low-time warning colour
             remaining = max(0, int(record_duration - elapsed))
@@ -520,6 +531,7 @@ div.st-key-page_view_interview {
         # Loop finished
         camera.release()
         status_placeholder.empty()
+        face_warning_placeholder.empty()
         camera_placeholder.empty()
         timer_placeholder.empty()
         

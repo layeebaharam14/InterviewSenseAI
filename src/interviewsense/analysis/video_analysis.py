@@ -13,7 +13,9 @@ Provides:
 """
 
 import cv2
+import logging
 import numpy as np
+import threading
 
 # Ensure protobuf 5+/7+ compatibility with MediaPipe legacy solutions
 try:
@@ -31,6 +33,22 @@ import mediapipe as mp
 
 mp_face_detection = mp.solutions.face_detection
 face_detection = mp_face_detection.FaceDetection(min_detection_confidence=0.5)
+_face_detection_lock = threading.Lock()
+_logger = logging.getLogger(__name__)
+
+
+def count_faces_in_frame(image):
+    """Return the number of faces in an RGB frame, or None when it cannot be analyzed."""
+    if image is None or not isinstance(image, np.ndarray) or image.size == 0 or len(image.shape) < 3:
+        return None
+
+    try:
+        with _face_detection_lock:
+            results = face_detection.process(image)
+        return len(results.detections or []) if results else 0
+    except Exception:
+        _logger.exception("Live MediaPipe face-count detection failed.")
+        return None
 
 try:
     mp_face_mesh = mp.solutions.face_mesh
@@ -258,7 +276,8 @@ def analyze_frame(image):
     posture_data = {"status": "unavailable", "tilt_deg": None, "upper_body_visible": False, "message": "Posture analysis unavailable."}
 
     try:
-        detection_results = face_detection.process(image)
+        with _face_detection_lock:
+            detection_results = face_detection.process(image)
         if detection_results and detection_results.detections:
             face_detected = True
             detected_face_count = len(detection_results.detections)
@@ -538,7 +557,7 @@ def analyze_technical_question_frames(frames, question_id=1, domain="", skill=""
 
     if multiple_face_count > 0:
         observations.append(f"Multiple faces detected in {multiple_face_count} frame(s).")
-        suggestions.append("Ensure you are alone in frame for realistic interview practice.")
+        suggestions.append("Keep the camera frame to a single visible face for interview practice.")
 
     if not upper_body_visible:
         observations.append("Upper-body landmarks were not in camera frame (posture evaluation omitted).")

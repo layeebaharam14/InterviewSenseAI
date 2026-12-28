@@ -106,6 +106,8 @@ def build_hr_feedback_summary(summary: dict[str, Any]) -> str:
     conf = summary.get("confidence_score")
     nerv = summary.get("nervousness_score")
     comm = summary.get("communication_score")
+    aq = summary.get("answer_quality_score")
+    vis = summary.get("visual_indicator_score")
     metrics = []
     if conf is not None:
         metrics.append(f"Confidence: {conf}/100")
@@ -115,11 +117,30 @@ def build_hr_feedback_summary(summary: dict[str, Any]) -> str:
         metrics.append(f"Communication: {comm}/100")
     else:
         metrics.append("Communication: N/A (no audio)")
+    if aq is not None:
+        metrics.append(f"Answer Quality: {aq}/100")
+    if vis is not None:
+        metrics.append(f"Visual Indicators: {vis}/100")
     lines.append("Metrics: " + " | ".join(metrics))
 
     score_note = summary.get("score_note")
     if score_note:
         lines.append(f"Note: {score_note}")
+
+    rep_phrases = summary.get("repeated_phrases_summary") or {}
+    rep_words = summary.get("repeated_words_summary") or {}
+    consec_total = int(summary.get("consecutive_repetitions_total", 0) or 0)
+    rep_parts = []
+    if consec_total > 0:
+        rep_parts.append(f"{consec_total} back-to-back")
+    if rep_phrases:
+        top_p = sorted(rep_phrases.items(), key=lambda kv: -kv[1])[:3]
+        rep_parts.append("phrases: " + ", ".join(f"'{p}' ({c}x)" for p, c in top_p))
+    if rep_words:
+        top_w = sorted(rep_words.items(), key=lambda kv: -kv[1])[:3]
+        rep_parts.append("words: " + ", ".join(f"'{w}' ({c}x)" for w, c in top_w))
+    if rep_parts:
+        lines.append("Repetitions: " + "; ".join(rep_parts))
 
     strengths = summary.get("strengths") or []
     if strengths:
@@ -128,6 +149,10 @@ def build_hr_feedback_summary(summary: dict[str, Any]) -> str:
     improvements = summary.get("improvements") or []
     if improvements:
         lines.append("Areas to Improve: " + "; ".join(str(i) for i in improvements))
+
+    observations = summary.get("observations") or []
+    if observations:
+        lines.append("Observations: " + "; ".join(str(o) for o in observations))
 
     critical = summary.get("critical_issues") or []
     if critical:
@@ -144,23 +169,61 @@ def build_hr_answer_feedback(q_eval: dict[str, Any]) -> str:
     lines.append(f"Audio Status: {audio_status} | Video Status: {video_status}")
 
     if audio_status == "transcribed":
+        dur_s = q_eval.get("duration_seconds")
+        dur_part = f", {int(round(float(dur_s)))}s" if dur_s else ""
         lines.append(
             "Speech Telemetry: "
             f"{q_eval.get('words_per_minute', 0.0)} WPM ({q_eval.get('speech_rate', 'N/A')}), "
-            f"{q_eval.get('word_count', 0)} words, "
+            f"{q_eval.get('word_count', 0)} words{dur_part}, "
             f"{q_eval.get('filler_words', 0)} fillers, "
             f"{q_eval.get('pauses', 0)} pauses, "
             f"fluency {q_eval.get('fluency_score', 0)}/100"
         )
+        aq = q_eval.get("answer_quality_score")
+        if aq is not None:
+            lines.append(f"Answer Quality Estimate: {aq}/100")
+        reps = q_eval.get("repetitions") or {}
+        if isinstance(reps, dict):
+            rep_bits = []
+            consec = reps.get("consecutive_repetitions") or []
+            if consec:
+                rep_bits.append(
+                    "back-to-back: "
+                    + ", ".join(
+                        f"'{c.get('token') or c.get('phrase', '')}' x{c.get('count', 2)}"
+                        for c in consec[:2]
+                        if c.get("token") or c.get("phrase")
+                    )
+                )
+            r_phrases = reps.get("repeated_phrases") or {}
+            if r_phrases:
+                top_p = sorted(r_phrases.items(), key=lambda kv: -kv[1])[:2]
+                rep_bits.append("phrases: " + ", ".join(f"'{p}' ({c}x)" for p, c in top_p))
+            r_words = reps.get("repeated_words") or {}
+            if r_words:
+                top_w = sorted(r_words.items(), key=lambda kv: -kv[1])[:3]
+                rep_bits.append("words: " + ", ".join(f"'{w}' ({c}x)" for w, c in top_w))
+            if rep_bits:
+                lines.append("Repetitions: " + "; ".join(rep_bits))
 
     if video_status in ("detected", "intermittent"):
-        lines.append(
-            "Visual Telemetry: "
-            f"eye contact {q_eval.get('eye_contact', 'unavailable')}, "
-            f"movement {q_eval.get('movement', 'unavailable')}, "
-            f"posture {q_eval.get('posture', 'unavailable')}, "
-            f"framing {q_eval.get('face_position', 'unavailable')}"
-        )
+        vis_parts = [
+            f"eye contact {q_eval.get('eye_contact', 'unavailable')}",
+            f"movement {q_eval.get('movement_level', q_eval.get('movement', 'unavailable'))}",
+            f"posture {q_eval.get('posture', 'unavailable')}",
+            f"framing {q_eval.get('face_position', 'unavailable')}",
+        ]
+        face_vis = q_eval.get("face_presence_pct")
+        if face_vis is not None:
+            vis_parts.append(f"face visibility {face_vis:.0f}%")
+        cam_facing = q_eval.get("approx_camera_facing_pct")
+        if cam_facing is not None:
+            vis_parts.append(f"camera-facing {cam_facing:.0f}%")
+        tf = int(q_eval.get("total_frames", 0) or 0)
+        if tf > 0:
+            ff = int(q_eval.get("face_frames", 0) or 0)
+            vis_parts.append(f"frames {ff}/{tf}")
+        lines.append("Visual Telemetry: " + ", ".join(vis_parts))
 
     went_well = q_eval.get("what_went_well") or []
     if went_well:

@@ -181,18 +181,19 @@ class TestMockInterviewPDFReport(unittest.TestCase):
         p1_text = doc[0].get_text()
         self.assertIn("INTERVIEWSENSE AI", p1_text)
         self.assertIn("Sarah Connor", p1_text)
-        self.assertIn("OVERALL SIMULATION SCORE", p1_text)
-        self.assertIn("PERFORMANCE METRICS BREAKDOWN", p1_text)
-        self.assertIn("Confidence Score", p1_text)
-        self.assertIn("Nervousness Index", p1_text)
-        self.assertIn("Communication Score", p1_text)
+        self.assertIn("FINAL INTERVIEW VERDICT", p1_text)
+        self.assertIn("PERFORMANCE OVERVIEW", p1_text)
+        self.assertIn("Communication", p1_text)
+        self.assertIn("Answer Quality", p1_text)
+        self.assertIn("Visual Indicators", p1_text)
+        self.assertIn("Overall Score", p1_text)
 
         # Page 2 checks
         p2_text = doc[1].get_text()
         self.assertIn("QUESTION-BY-QUESTION", p2_text)
         self.assertIn("What are your strengths?", p2_text)
-        self.assertIn("What went well", p2_text)
-        self.assertIn("What to improve", p2_text)
+        self.assertIn("Went well", p2_text)
+        self.assertIn("Improve", p2_text)
 
         # Check footer page numbering exists
         self.assertIn(f"Page 1 of {doc.page_count}", doc[0].get_text())
@@ -296,40 +297,34 @@ class TestHRResultsModuleContract(unittest.TestCase):
         self.assertIn("calculate_scores", code)
         self.assertIn("generate_mock_interview_summary", code)
         self.assertIn("generate_hr_pdf_report", code)
-        self.assertIn("Download Mock Interview Report (PDF)", code)
+        self.assertIn("Download PDF Report", code)
+        self.assertIn("View Progress Dashboard", code)
         self.assertIn("Restart Interview", code)
-        self.assertIn("st.session_state.current_page = \"mode_selection\"", code)
-        self.assertIn("questions_accordion_group", code)
-        self.assertIn("disclaimers_accordion_group", code)
+        self.assertIn('st.session_state.current_page = "mode_selection"', code)
+        self.assertIn("hr_q_exp_", code)
+        self.assertIn("hr_limits_expander", code)
 
     def test_results_ui_refinements(self):
-        """Verifies the 5 targeted UI and navigation refinements in hr_results.py."""
+        """Verifies the dark glassmorphism UI refinements and dark expanders in hr_results.py."""
         ui_path = os.path.join("src", "interviewsense", "ui", "hr_results.py")
         with open(ui_path, "r", encoding="utf-8") as f:
             code = f.read()
 
-        # 1. Centred subtitle
-        self.assertIn("text-align: center", code)
-        self.assertIn("Comprehensive behavioral and speech evaluation based on your simulation performance.", code)
+        # 1. Hero title and centered header
+        self.assertIn("Your Interview <span>Results</span>", code)
+        self.assertIn("HR Mock Interview Completed", code)
 
-        # 2. Evaluation coverage understandable presentation
-        self.assertIn("Evaluation Coverage", code)
-        self.assertIn("Audio:", code)
-        self.assertIn("Video:", code)
-        self.assertIn("{audio_q}/{total_q} questions", code)
-        self.assertIn("{video_q}/{total_q} questions", code)
+        # 2. Dark navy header + expanded interior on BOTH question & limitations expanders
+        self.assertIn('div[class*="st-key-hr_q_exp_"] details[data-testid="stExpander"] > summary', code)
+        self.assertIn('div[class*="st-key-hr_q_exp_"] div[data-testid="stExpanderDetails"]', code)
+        self.assertIn('.st-key-hr_limits_expander details[data-testid="stExpander"] > summary', code)
+        self.assertIn('.st-key-hr_limits_expander div[data-testid="stExpanderDetails"]', code)
 
-        # 3. Accordion styling (dark navy question headers, white disclaimer header with dark text)
-        self.assertIn(".st-key-questions_accordion_group details[data-testid=\"stExpander\"] > summary", code)
-        self.assertIn("#0f172a", code)  # dark navy
-        self.assertIn(".st-key-disclaimers_accordion_group details[data-testid=\"stExpander\"] > summary", code)
-        self.assertIn("#ffffff", code)  # white disclaimer header
+        # 3. Bottom action buttons
+        self.assertIn("st.download_button", code)
+        self.assertIn("hr_results_actions", code)
 
-        # 4. Matched action buttons
-        self.assertIn("type=\"primary\"", code)
-        self.assertIn(".stDownloadButton > button", code)
-
-        # 5. Restart Interview routes to mode_selection and resets state
+        # 4. Restart Interview routes to mode_selection and resets state
         self.assertIn('st.session_state.current_page = "mode_selection"', code)
         self.assertIn("st.session_state.question_index = 0", code)
         self.assertIn("st.session_state.current_questions = []", code)
@@ -341,7 +336,7 @@ class TestHRResultsModuleContract(unittest.TestCase):
         ui_path = os.path.join("src", "interviewsense", "ui", "hr_results.py")
         with open(ui_path, "r", encoding="utf-8") as f:
             code = f.read()
-        self.assertIn('with st.expander(f"{status_icon} Question {q_num}: {q_title}", expanded=False):', code)
+        self.assertIn('with st.expander(f"Q{q_num}. {q_title}", expanded=False):', code)
         self.assertNotIn("expanded=(idx == 0)", code)
 
 
