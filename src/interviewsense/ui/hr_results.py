@@ -309,19 +309,28 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 #video-overlay {
     background: linear-gradient(180deg, rgba(2, 8, 24, 0.62) 0%, rgba(2, 8, 24, 0.72) 55%, rgba(2, 6, 20, 0.84) 100%) !important;
 }
+.main .block-container:has(#hr-results-style-marker),
 .block-container:has(#hr-results-style-marker),
 [data-testid="stMainBlockContainer"]:has(#hr-results-style-marker) {
     max-width: 1220px !important;
     width: 100% !important;
-    padding: 66px clamp(1rem, 2.8vw, 2rem) 2.2rem clamp(1rem, 2.8vw, 2rem) !important;
-    margin: 0 auto !important;
+    padding: 4px clamp(1rem, 2.8vw, 2rem) 2rem clamp(1rem, 2.8vw, 2rem) !important;
+    margin: 60px auto 0 auto !important;
     background: transparent !important;
     box-sizing: border-box !important;
 }
+.st-key-page_view_results,
 .st-key-page_view_results > div[data-testid="stVerticalBlock"] {
-    gap: 0.68rem !important;
+    gap: 0.62rem !important;
     margin-top: 0 !important;
     padding-top: 0 !important;
+}
+.st-key-page_view_results div[data-testid="stVerticalBlock"] {
+    gap: 0.58rem !important;
+}
+.hrr-hero {
+    text-align: center;
+    padding: 0.25rem 0 0.35rem 0;
 }
 .st-key-hr_results_header {
     position: fixed !important;
@@ -686,7 +695,8 @@ div[class*="st-key-hr_q_exp_"] details[data-testid="stExpander"] > summary svg,
     color: #7dd3fc !important;
     fill: #7dd3fc !important;
 }
-div[class*="st-key-hr_q_exp_"] details[data-testid="stExpander"] > summary::after {
+div[class*="st-key-hr_q_exp_"] [data-testid="stExpander"] summary::after,
+div[class*="st-key-hr_q_exp_"] details > summary::after {
     margin-left: auto;
     padding: 0.16rem 0.72rem;
     border-radius: 999px;
@@ -695,19 +705,22 @@ div[class*="st-key-hr_q_exp_"] details[data-testid="stExpander"] > summary::afte
     white-space: nowrap;
     flex-shrink: 0;
 }
-div[class*="st-key-hr_q_exp_"][class$="_answered"] details[data-testid="stExpander"] > summary::after {
+div[class*="st-key-hr_q_exp_"][class*="_answered"] [data-testid="stExpander"] summary::after,
+div[class*="st-key-hr_q_exp_"][class*="_answered"] details > summary::after {
     content: "Answered";
     color: #4ade80;
     background: rgba(16, 185, 129, 0.16);
     border: 1px solid rgba(74, 222, 128, 0.44);
 }
-div[class*="st-key-hr_q_exp_"][class$="_unanswered"] details[data-testid="stExpander"] > summary::after {
+div[class*="st-key-hr_q_exp_"][class*="_unanswered"] [data-testid="stExpander"] summary::after,
+div[class*="st-key-hr_q_exp_"][class*="_unanswered"] details > summary::after {
     content: "Unanswered";
     color: #fbbf24;
     background: rgba(245, 158, 11, 0.16);
     border: 1px solid rgba(251, 191, 36, 0.44);
 }
-div[class*="st-key-hr_q_exp_"][class$="_unavailable"] details[data-testid="stExpander"] > summary::after {
+div[class*="st-key-hr_q_exp_"][class*="_unavailable"] [data-testid="stExpander"] summary::after,
+div[class*="st-key-hr_q_exp_"][class*="_unavailable"] details > summary::after {
     content: "Audio Unavailable";
     color: #fb7185;
     background: rgba(244, 63, 94, 0.16);
