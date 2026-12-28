@@ -192,6 +192,7 @@ div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     color: #22d3ee;
     text-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
 }
+.st-key-top_header_bar .st-key-nav_user_group,
 .st-key-nav_user_group {
     display: flex !important;
     flex-direction: row !important;
@@ -199,10 +200,11 @@ div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     justify-content: flex-end !important;
     gap: 0.85rem !important;
     padding: 0 !important;
-    margin: 0 !important;
+    margin: 5px 0 5px 0 !important;
     background: transparent !important;
     width: auto !important;
-    height: 60px !important;
+    height: 38px !important;
+    min-height: 38px !important;
 }
 .st-key-nav_user_group > div[data-testid="stHorizontalBlock"],
 .st-key-nav_user_group > div[data-testid="stVerticalBlock"] {
@@ -213,7 +215,7 @@ div[data-testid="stElementContainer"]:has([data-testid="stCustomComponentV1"]) {
     justify-content: flex-end !important;
     gap: 0.85rem !important;
     width: auto !important;
-    height: 60px !important;
+    height: 38px !important;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;

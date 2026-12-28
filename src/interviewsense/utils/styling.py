@@ -1103,21 +1103,55 @@ div[class*="st-key-pub_tab_view_"][data-stale="true"] {
                 pWin.__isNavGuardAttached = true;
                 var lastBtn = null;
                 var lastTs = 0;
+                var actionPending = false;
+                var pendingTimer = null;
+                var observedRun = false;
+                var isAppRunning = function() {
+                    var app = pDoc.querySelector('[data-testid="stApp"]');
+                    return app && app.getAttribute('data-test-script-state') === 'running';
+                };
+                var app = pDoc.querySelector('[data-testid="stApp"]');
+                if (app && pWin.MutationObserver) {
+                    new pWin.MutationObserver(function() {
+                        if (app.getAttribute('data-test-script-state') === 'running') {
+                            observedRun = true;
+                            if (pendingTimer) {
+                                pWin.clearTimeout(pendingTimer);
+                                pendingTimer = null;
+                            }
+                        } else if (observedRun) {
+                            observedRun = false;
+                            actionPending = false;
+                        }
+                    }).observe(app, { attributes: true, attributeFilter: ['data-test-script-state'] });
+                }
+                var isExemptAction = function(target) {
+                    var label = (target.innerText || target.getAttribute('aria-label') || '').trim();
+                    return /\\b(stop|cancel|abort|end|pause)\\b/i.test(label);
+                };
                 pDoc.addEventListener('click', function(e) {
                     var target = e.target && e.target.closest ? e.target.closest('button[data-testid^="stBaseButton"]') : null;
                     if (!target) { return; }
-                    var label = (target.innerText || target.getAttribute('aria-label') || '').trim();
-                    if (/\\b(stop|cancel|abort|end|pause)\\b/i.test(label)) { return; }
-                    var app = pDoc.querySelector('[data-testid="stApp"]');
-                    var running = app && app.getAttribute('data-test-script-state') === 'running';
+                    if (isExemptAction(target)) { return; }
                     var now = Date.now();
-                    if (running && target === lastBtn && (now - lastTs) < 650) {
+                    if (isAppRunning() || actionPending || (target === lastBtn && (now - lastTs) < 650)) {
                         e.preventDefault();
                         e.stopPropagation();
                         return false;
                     }
                     lastBtn = target;
                     lastTs = now;
+                    actionPending = true;
+                    pendingTimer = pWin.setTimeout(function() {
+                        actionPending = false;
+                        pendingTimer = null;
+                    }, 1200);
+                }, true);
+                pDoc.addEventListener('submit', function(e) {
+                    if (e.submitter && isExemptAction(e.submitter)) { return; }
+                    if (!isAppRunning()) { return; }
+                    e.preventDefault();
+                    e.stopPropagation();
                 }, true);
             } catch (err) {}
         })();
