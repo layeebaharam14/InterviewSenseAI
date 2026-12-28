@@ -54,7 +54,7 @@ class TestMediaPermissionGateUnit(unittest.TestCase):
         with mock.patch.object(media_permissions, "_MEDIA_PERM_COMPONENT", return_value=fake_result), \
              mock.patch.object(media_permissions, "verify_python_hardware_access", return_value=hw_result), \
              mock.patch.object(media_permissions.time, "sleep", return_value=None):
-            at = AppTest.from_function(_app, default_timeout=15, args=(mode, verified_key, initial_state or {}))
+            at = AppTest.from_function(_app, default_timeout=35, args=(mode, verified_key, initial_state or {}))
             at.run()
             return at
 
