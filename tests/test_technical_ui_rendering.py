@@ -230,6 +230,10 @@ def test_technical_setup_profile_name_and_selection_state():
     at.run()
     assert at.session_state["technical_skills"] == []
 
+    at.checkbox(key=first_skill_key).set_value(True)
+    at.run()
+    assert at.session_state["technical_skills"] == [skills[0]]
+
     at.selectbox(key="tech_diff_select").set_value("Advanced")
     at.run()
     at.selectbox(key="tech_num_q_select").set_value("5 Questions")
