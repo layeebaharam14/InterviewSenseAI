@@ -797,6 +797,323 @@ def apply_css():
             margin-right: auto;
         }
 
+        /* =================================================================
+           GLOBAL DARK NAVY & CYAN DROPDOWNS, EXPANDERS & SELECT MENUS
+           Strictly scoped away from buttons, tables, auth inputs, and the
+           custom profile popover (.pm-card-root).
+           ================================================================= */
+        [data-testid="stExpander"] details,
+        details[data-testid="stExpander"] {
+            background: rgba(7, 17, 36, 0.94) !important;
+            background-color: #071124 !important;
+            border: 1px solid rgba(56, 189, 248, 0.30) !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34) !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        [data-testid="stExpander"] details:hover,
+        details[data-testid="stExpander"]:hover {
+            border-color: rgba(56, 189, 248, 0.52) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 14px rgba(56, 189, 248, 0.14) !important;
+        }
+        [data-testid="stExpander"] summary,
+        details[data-testid="stExpander"] > summary {
+            background: linear-gradient(90deg, rgba(10, 26, 56, 0.96) 0%, rgba(7, 18, 40, 0.96) 100%) !important;
+            background-color: #0a1a38 !important;
+            color: #f8fafc !important;
+            padding: 0.72rem 1rem !important;
+            border-radius: 11px !important;
+            cursor: pointer !important;
+            transition: background 0.18s ease, background-color 0.18s ease, color 0.18s ease !important;
+        }
+        [data-testid="stExpander"] summary:hover,
+        [data-testid="stExpander"] summary:focus,
+        [data-testid="stExpander"] summary:focus-visible,
+        [data-testid="stExpander"] summary:active,
+        [data-testid="stExpander"] details[open] > summary,
+        details[data-testid="stExpander"] > summary:hover,
+        details[data-testid="stExpander"] > summary:focus,
+        details[data-testid="stExpander"] > summary:focus-visible,
+        details[data-testid="stExpander"] > summary:active,
+        details[data-testid="stExpander"][open] > summary {
+            background: linear-gradient(90deg, rgba(14, 38, 76, 0.98) 0%, rgba(10, 26, 56, 0.98) 100%) !important;
+            background-color: #0e264c !important;
+            color: #ffffff !important;
+            outline: none !important;
+        }
+        [data-testid="stExpander"] details[open] > summary,
+        details[data-testid="stExpander"][open] > summary {
+            border-bottom: 1px solid rgba(56, 189, 248, 0.24) !important;
+            border-bottom-left-radius: 0 !important;
+            border-bottom-right-radius: 0 !important;
+        }
+        [data-testid="stExpander"] summary p,
+        [data-testid="stExpander"] summary span,
+        [data-testid="stExpander"] summary div,
+        details[data-testid="stExpander"] > summary p,
+        details[data-testid="stExpander"] > summary span,
+        details[data-testid="stExpander"] > summary div {
+            color: #f8fafc !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stExpander"] summary [data-testid="stExpanderToggleIcon"],
+        [data-testid="stExpander"] summary svg,
+        details[data-testid="stExpander"] > summary [data-testid="stExpanderToggleIcon"],
+        details[data-testid="stExpander"] > summary svg {
+            color: #7dd3fc !important;
+            fill: #7dd3fc !important;
+        }
+        [data-testid="stExpanderDetails"],
+        [data-testid="stExpanderDetails"] > div {
+            background: rgba(5, 13, 30, 0.96) !important;
+            background-color: #050d1e !important;
+            color: #e2e8f0 !important;
+        }
+        [data-testid="stExpanderDetails"] {
+            padding: 0.95rem 1.05rem !important;
+            border: none !important;
+        }
+        [data-testid="stExpanderDetails"] p,
+        [data-testid="stExpanderDetails"] li,
+        [data-testid="stExpanderDetails"] blockquote,
+        [data-testid="stExpanderDetails"] [data-testid="stText"],
+        [data-testid="stExpanderDetails"] [data-testid="stText"] *,
+        [data-testid="stExpanderDetails"] pre,
+        [data-testid="stExpanderDetails"] pre *,
+        [data-testid="stExpanderDetails"] code {
+            color: #e2e8f0 !important;
+        }
+        [data-testid="stExpanderDetails"] [data-testid="stText"] {
+            background: rgba(10, 22, 46, 0.88) !important;
+            background-color: #0a162e !important;
+            border: 1px solid rgba(56, 189, 248, 0.24) !important;
+            border-radius: 8px !important;
+            padding: 0.65rem 0.85rem !important;
+            white-space: pre-wrap !important;
+        }
+        [data-testid="stExpanderDetails"] [data-testid="stText"] pre,
+        [data-testid="stExpanderDetails"] [data-testid="stText"] div {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #e2e8f0 !important;
+        }
+        [data-testid="stExpanderDetails"] h1,
+        [data-testid="stExpanderDetails"] h2,
+        [data-testid="stExpanderDetails"] h3,
+        [data-testid="stExpanderDetails"] h4,
+        [data-testid="stExpanderDetails"] h5,
+        [data-testid="stExpanderDetails"] strong,
+        [data-testid="stExpanderDetails"] b {
+            color: #f8fafc !important;
+        }
+        [data-testid="stExpanderDetails"] blockquote {
+            background: rgba(12, 26, 54, 0.85) !important;
+            border-left: 3px solid #38bdf8 !important;
+            padding: 0.65rem 0.9rem !important;
+            border-radius: 6px !important;
+        }
+        [data-testid="stExpanderDetails"] [data-testid="stText"] {
+            background: rgba(10, 22, 46, 0.82) !important;
+            border: 1px solid rgba(56, 189, 248, 0.18) !important;
+            border-radius: 8px !important;
+            padding: 0.65rem 0.85rem !important;
+            white-space: pre-wrap !important;
+        }
+        [data-testid="stExpanderDetails"] [data-testid="stExpander"] details {
+            background: rgba(9, 21, 44, 0.92) !important;
+            background-color: #09152c !important;
+            border-color: rgba(56, 189, 248, 0.24) !important;
+            margin-bottom: 0.4rem !important;
+        }
+        /* Selectbox & Multiselect Controls */
+        [data-testid="stSelectbox"] label,
+        [data-testid="stSelectbox"] label p,
+        [data-testid="stMultiSelect"] label,
+        [data-testid="stMultiSelect"] label p {
+            color: #cbd5e1 !important;
+        }
+        /* Selectbox & Multiselect Controls (covers Streamlit 1.60 wrapper + chevron button + combobox) */
+        [data-testid="stSelectbox"] > div,
+        [data-testid="stSelectbox"] > div > div,
+        [data-testid="stSelectbox"] [data-baseweb="select"],
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div > div,
+        [data-testid="stSelectbox"] [role="combobox"],
+        [data-testid="stSelectbox"] [role="combobox"] ~ div,
+        [data-testid="stSelectbox"] button,
+        [data-testid="stMultiSelect"] > div,
+        [data-testid="stMultiSelect"] > div > div,
+        [data-testid="stMultiSelect"] [data-baseweb="select"],
+        [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+        [data-testid="stMultiSelect"] [data-baseweb="select"] > div > div,
+        [data-testid="stMultiSelect"] [role="combobox"],
+        [data-testid="stMultiSelect"] button {
+            background: #081636 !important;
+            background-color: #081636 !important;
+            color: #f8fafc !important;
+        }
+        [data-testid="stSelectbox"] > div:has([role="combobox"]),
+        [data-testid="stMultiSelect"] > div:has([role="combobox"]) {
+            border: 1px solid rgba(56, 189, 248, 0.42) !important;
+            border-radius: 10px !important;
+            overflow: hidden !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+        }
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        [data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] [role="combobox"],
+        [data-testid="stMultiSelect"] [role="combobox"] {
+            border-color: rgba(56, 189, 248, 0.36) !important;
+            border-radius: 10px !important;
+        }
+        [data-testid="stSelectbox"] > div:has([role="combobox"]):hover,
+        [data-testid="stSelectbox"] > div:has([role="combobox"]):focus-within,
+        [data-testid="stSelectbox"] [role="combobox"]:hover,
+        [data-testid="stSelectbox"] [role="combobox"][aria-expanded="true"],
+        [data-testid="stMultiSelect"] > div:has([role="combobox"]):hover,
+        [data-testid="stMultiSelect"] > div:has([role="combobox"]):focus-within,
+        [data-testid="stMultiSelect"] [role="combobox"]:hover,
+        [data-testid="stMultiSelect"] [role="combobox"][aria-expanded="true"] {
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22), 0 0 16px rgba(56, 189, 248, 0.16) !important;
+        }
+        [data-testid="stSelectbox"] button:hover,
+        [data-testid="stMultiSelect"] button:hover {
+            background: #0c234d !important;
+            background-color: #0c234d !important;
+        }
+        [data-testid="stSelectbox"] svg,
+        [data-testid="stMultiSelect"] svg {
+            color: #7dd3fc !important;
+            fill: #7dd3fc !important;
+        }
+        [data-testid="stSelectbox"] span,
+        [data-testid="stSelectbox"] input,
+        [data-testid="stMultiSelect"] span,
+        [data-testid="stMultiSelect"] input {
+            color: #f8fafc !important;
+        }
+        [data-testid="stSelectbox"] input::placeholder,
+        [data-testid="stMultiSelect"] input::placeholder {
+            color: #94a3b8 !important;
+        }
+        [data-testid="stMultiSelect"] [data-baseweb="tag"] {
+            background: rgba(14, 116, 184, 0.35) !important;
+            border: 1px solid rgba(56, 189, 248, 0.45) !important;
+            color: #f0f9ff !important;
+        }
+        /* Portal Dropdown Option Menus (excluding custom profile popover) */
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)):has([role="listbox"]),
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)):has([data-baseweb="menu"]),
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) > div[data-testid="stPopoverBody"] {
+            background: linear-gradient(155deg, rgba(8, 22, 54, 0.98) 0%, rgba(4, 12, 32, 0.99) 100%) !important;
+            background-color: #07142c !important;
+            border: 1px solid rgba(56, 189, 248, 0.44) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 22px rgba(34, 211, 238, 0.14) !important;
+            color: #e2e8f0 !important;
+            overflow: hidden !important;
+        }
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) ul[role="listbox"],
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) [data-baseweb="menu"],
+        ul[role="listbox"],
+        [data-baseweb="menu"] {
+            background: #07142c !important;
+            background-color: #07142c !important;
+            color: #e2e8f0 !important;
+            border: none !important;
+        }
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"],
+        ul[role="listbox"] li[role="option"],
+        [data-baseweb="menu"] li {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #e2e8f0 !important;
+            font-size: 0.9rem !important;
+            transition: background-color 0.15s ease, color 0.15s ease !important;
+        }
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"]:hover,
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"][aria-selected="true"],
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"][aria-highlighted="true"],
+        ul[role="listbox"] li[role="option"]:hover,
+        ul[role="listbox"] li[role="option"][aria-selected="true"],
+        [data-baseweb="menu"] li:hover,
+        [data-baseweb="menu"] li[aria-selected="true"],
+        [data-baseweb="menu"] li[aria-highlighted="true"] {
+            background: rgba(14, 116, 184, 0.36) !important;
+            background-color: rgba(14, 116, 184, 0.36) !important;
+            color: #ffffff !important;
+        }
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"] *,
+        ul[role="listbox"] li[role="option"] *,
+        [data-baseweb="menu"] li * {
+            color: inherit !important;
+        }
+        div[data-baseweb="popover"]:not(:has(.pm-card-root)) li[role="option"][aria-disabled="true"],
+        [data-baseweb="menu"] li[aria-disabled="true"] {
+            color: #64748b !important;
+            background: transparent !important;
+        }
+        /* Also cover Streamlit 1.60 React-Aria ComboBox / Popover / ListBox select menus */
+        .react-aria-ComboBox > div,
+        .react-aria-Select > button,
+        .react-aria-ComboBox input,
+        .react-aria-ComboBox button {
+            background: #081636 !important;
+            background-color: #081636 !important;
+            color: #f8fafc !important;
+        }
+        .react-aria-Popover:not(:has(.pm-card-root)),
+        .react-aria-Popover:not(:has(.pm-card-root)) > div,
+        .react-aria-ListBox,
+        div[data-floating-ui-portal],
+        [data-testid="stSelectboxVirtualDropdown"],
+        div[role="listbox"] {
+            background: linear-gradient(155deg, rgba(8, 22, 54, 0.98) 0%, rgba(4, 12, 32, 0.99) 100%) !important;
+            background-color: #07142c !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(56, 189, 248, 0.44) !important;
+        }
+        .react-aria-Popover:not(:has(.pm-card-root)) {
+            border: 1px solid rgba(56, 189, 248, 0.44) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), 0 0 22px rgba(34, 211, 238, 0.14) !important;
+            overflow: hidden !important;
+        }
+        .react-aria-ListBoxItem,
+        div[role="listbox"] [role="option"],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"],
+        [data-testid="stSelectboxVirtualDropdown"] li {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #e2e8f0 !important;
+            transition: background-color 0.14s ease, color 0.14s ease !important;
+        }
+        .react-aria-ListBoxItem[data-hovered],
+        .react-aria-ListBoxItem[data-focused],
+        .react-aria-ListBoxItem[data-selected],
+        .react-aria-ListBoxItem:hover,
+        .react-aria-ListBoxItem[aria-selected="true"],
+        div[role="listbox"] [role="option"]:hover,
+        div[role="listbox"] [role="option"][aria-selected="true"],
+        div[role="listbox"] [role="option"][data-focused],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"],
+        [data-testid="stSelectboxVirtualDropdown"] li:hover {
+            background: rgba(14, 116, 184, 0.38) !important;
+            background-color: rgba(14, 116, 184, 0.38) !important;
+            color: #ffffff !important;
+        }
+        .react-aria-ListBoxItem *,
+        div[role="listbox"] [role="option"] * {
+            color: inherit !important;
+        }
+        .react-aria-ListBoxItem[data-disabled],
+        div[role="listbox"] [role="option"][aria-disabled="true"] {
+            color: #64748b !important;
+            background: transparent !important;
+        }
         </style>
     """, unsafe_allow_html=True)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -10,6 +11,7 @@ import numpy as np
 
 from src.interviewsense.analysis import video_analysis
 from src.interviewsense.core.insights import evaluate_mock_question
+from src.interviewsense.core.scoring import calculate_scores
 from src.interviewsense.ui.face_presence import (
     MULTIPLE_FACES_WARNING,
     NO_FACE_WARNING,
@@ -57,6 +59,20 @@ class TestFacePresenceMonitor(unittest.TestCase):
             monitor.observe(count)
         self.assertEqual(monitor.status, "single_face")
 
+    def test_single_face_does_not_render_a_warning(self) -> None:
+        placeholder = mock.Mock()
+        monitor = FacePresenceMonitor()
+        frame = np.zeros((20, 20, 3), dtype=np.uint8)
+
+        with mock.patch(
+            "src.interviewsense.ui.face_presence.count_faces_in_frame",
+            return_value=1,
+        ):
+            for _ in range(3):
+                update_face_presence_warning(placeholder, monitor, frame)
+
+        placeholder.markdown.assert_not_called()
+
         for count in (2, None, 1, 2, 1):
             monitor.observe(count)
         self.assertEqual(monitor.status, "single_face")
@@ -96,7 +112,7 @@ class TestFacePresenceMonitor(unittest.TestCase):
                 update_face_presence_warning(placeholder, monitor, frame)
             placeholder.empty.assert_called_once()
 
-    def test_hr_question_feedback_records_multiple_face_observation_without_score_change(self) -> None:
+    def test_hr_question_feedback_records_multiple_face_observation(self) -> None:
         result = evaluate_mock_question(
             "Tell me about a challenge you solved.",
             {
@@ -109,6 +125,47 @@ class TestFacePresenceMonitor(unittest.TestCase):
             "Multiple faces were detected in 2 captured frame(s).",
             result["observations"],
         )
+
+    def test_multiple_faces_do_not_change_interview_scores(self) -> None:
+        single_face = {
+            "face_detected": True,
+            "eye_contact": "good",
+            "movement": "low",
+        }
+        multiple_faces = {
+            **single_face,
+            "multiple_faces_detected": True,
+            "multiple_face_occurrences": 4,
+        }
+        audio = [{"audio_available": False}]
+
+        self.assertEqual(
+            calculate_scores([single_face], audio),
+            calculate_scores([multiple_faces], audio),
+        )
+
+    def test_live_detection_is_wired_only_into_both_verified_camera_loops(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        for module in ("hr_interview.py", "technical_interview.py"):
+            source = (
+                project_root / "src" / "interviewsense" / "ui" / module
+            ).read_text(encoding="utf-8")
+            permission_gate = source.index("if not render_permission_gate(")
+            camera_start = source.index("camera = get_camera()")
+            monitor_start = source.index(
+                "face_monitor = FacePresenceMonitor()", camera_start
+            )
+            recording_loop = source.index(
+                "while time.time() - start_time", camera_start
+            )
+            live_sample = source.index(
+                "update_face_presence_warning(", recording_loop
+            )
+
+            self.assertLess(permission_gate, camera_start, module)
+            self.assertLess(camera_start, monitor_start, module)
+            self.assertLess(monitor_start, recording_loop, module)
+            self.assertLess(recording_loop, live_sample, module)
 
 
 if __name__ == "__main__":

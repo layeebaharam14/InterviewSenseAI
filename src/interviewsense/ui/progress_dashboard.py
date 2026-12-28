@@ -575,26 +575,6 @@ div[data-testid="stElementContainer"]:has(#top-anchor) {
     font-size: 0.86rem !important;
     font-weight: 600 !important;
 }
-.st-key-pd_history_card [data-baseweb="select"] > div,
-.st-key-pd_history_card [data-testid="stSelectbox"] [role="combobox"] {
-    background: rgba(8, 22, 54, 0.88) !important;
-    border: 1px solid rgba(56, 189, 248, 0.4) !important;
-    border-radius: 10px !important;
-    color: #f8fafc !important;
-}
-.st-key-pd_history_card [data-baseweb="select"] * {
-    color: #f8fafc !important;
-}
-.st-key-pd_history_card [data-testid="stExpander"] details {
-    background: rgba(6, 18, 44, 0.72) !important;
-    border: 1px solid rgba(56, 189, 248, 0.26) !important;
-    border-radius: 12px !important;
-}
-.st-key-pd_history_card [data-testid="stExpander"] summary,
-.st-key-pd_history_card [data-testid="stExpander"] summary p {
-    color: #e0f2fe !important;
-    font-weight: 600 !important;
-}
 .st-key-pd_chart_left:hover,
 .st-key-pd_chart_right:hover,
 .st-key-pd_improve_card:hover,
