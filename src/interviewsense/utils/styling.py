@@ -1036,6 +1036,11 @@ div[data-testid="stElementContainer"]:has(#is-page-transitions-marker) {
 div[class*="st-key-page_view_"],
 div[class*="st-key-pub_tab_view_"] {
     animation: isPageFadeIn 0.19s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: opacity 0.16s ease-out;
+}
+[data-testid="stApp"][data-test-script-state="running"] div[class*="st-key-page_view_"]:not([data-stale="true"]),
+[data-testid="stApp"][data-test-script-state="running"] div[class*="st-key-pub_tab_view_"]:not([data-stale="true"]) {
+    opacity: 0.92 !important;
 }
 div[class*="st-key-pub_tab_view_"] {
     margin: 0 !important;
@@ -1081,6 +1086,10 @@ div[class*="st-key-pub_tab_view_"][data-stale="true"] {
         animation: none !important;
         transition: none !important;
     }
+    [data-testid="stApp"][data-test-script-state="running"] div[class*="st-key-page_view_"]:not([data-stale="true"]),
+    [data-testid="stApp"][data-test-script-state="running"] div[class*="st-key-pub_tab_view_"]:not([data-stale="true"]) {
+        opacity: 1 !important;
+    }
     div[class*="st-key-page_view_"][data-stale="true"],
     div[class*="st-key-pub_tab_view_"][data-stale="true"] {
         transition: none !important;
@@ -1099,60 +1108,47 @@ div[class*="st-key-pub_tab_view_"][data-stale="true"] {
             try {
                 var pWin = (window.parent && window.parent.document) ? window.parent : window;
                 var pDoc = pWin.document || document;
-                if (pWin.__isNavGuardAttached) { return; }
-                pWin.__isNavGuardAttached = true;
-                var lastBtn = null;
-                var lastTs = 0;
-                var actionPending = false;
-                var pendingTimer = null;
-                var observedRun = false;
+                var state = pWin.__isNavGuardState || { lastBtn: null, lastTs: 0 };
+                pWin.__isNavGuardState = state;
+                if (pWin.__isNavGuardClickHandler) {
+                    pDoc.removeEventListener('click', pWin.__isNavGuardClickHandler, true);
+                }
+                if (pWin.__isNavGuardSubmitHandler) {
+                    pDoc.removeEventListener('submit', pWin.__isNavGuardSubmitHandler, true);
+                }
                 var isAppRunning = function() {
                     var app = pDoc.querySelector('[data-testid="stApp"]');
                     return app && app.getAttribute('data-test-script-state') === 'running';
                 };
-                var app = pDoc.querySelector('[data-testid="stApp"]');
-                if (app && pWin.MutationObserver) {
-                    new pWin.MutationObserver(function() {
-                        if (app.getAttribute('data-test-script-state') === 'running') {
-                            observedRun = true;
-                            if (pendingTimer) {
-                                pWin.clearTimeout(pendingTimer);
-                                pendingTimer = null;
-                            }
-                        } else if (observedRun) {
-                            observedRun = false;
-                            actionPending = false;
-                        }
-                    }).observe(app, { attributes: true, attributeFilter: ['data-test-script-state'] });
-                }
                 var isExemptAction = function(target) {
                     var label = (target.innerText || target.getAttribute('aria-label') || '').trim();
                     return /\\b(stop|cancel|abort|end|pause)\\b/i.test(label);
                 };
-                pDoc.addEventListener('click', function(e) {
+                var clickHandler = function(e) {
                     var target = e.target && e.target.closest ? e.target.closest('button[data-testid^="stBaseButton"]') : null;
                     if (!target) { return; }
                     if (isExemptAction(target)) { return; }
                     var now = Date.now();
-                    if (isAppRunning() || actionPending || (target === lastBtn && (now - lastTs) < 650)) {
+                    var rapidRepeat = (now - state.lastTs) < 250;
+                    var repeatedButton = target === state.lastBtn && (now - state.lastTs) < 650;
+                    if (isAppRunning() || rapidRepeat || repeatedButton) {
                         e.preventDefault();
                         e.stopPropagation();
                         return false;
                     }
-                    lastBtn = target;
-                    lastTs = now;
-                    actionPending = true;
-                    pendingTimer = pWin.setTimeout(function() {
-                        actionPending = false;
-                        pendingTimer = null;
-                    }, 1200);
-                }, true);
-                pDoc.addEventListener('submit', function(e) {
+                    state.lastBtn = target;
+                    state.lastTs = now;
+                };
+                pWin.__isNavGuardClickHandler = clickHandler;
+                pDoc.addEventListener('click', clickHandler, true);
+                var submitHandler = function(e) {
                     if (e.submitter && isExemptAction(e.submitter)) { return; }
                     if (!isAppRunning()) { return; }
                     e.preventDefault();
                     e.stopPropagation();
-                }, true);
+                };
+                pWin.__isNavGuardSubmitHandler = submitHandler;
+                pDoc.addEventListener('submit', submitHandler, true);
             } catch (err) {}
         })();
         </script>

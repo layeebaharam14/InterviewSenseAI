@@ -98,11 +98,20 @@ def test_page_transitions_and_duplicate_action_guard():
 
     assert "isPageFadeIn 0.19s" in code, "Page fade-in transition missing!"
     assert 'data-stale="true"' in code, "Stale-page fade-out transition missing!"
+    assert "opacity: 0.92 !important;" in code and "transition: opacity 0.16s ease-out;" in code, (
+        "Running-page fade-out transition missing!"
+    )
     assert "@media (prefers-reduced-motion: reduce)" in code, "Reduced-motion support missing!"
-    assert "if (isAppRunning() || actionPending || (target === lastBtn" in code, (
+    assert "var rapidRepeat = (now - state.lastTs) < 250" in code, (
+        "Rapid cross-button clicks are not blocked!"
+    )
+    assert "var repeatedButton = target === state.lastBtn && (now - state.lastTs) < 650" in code, (
+        "Repeated clicks on the same button are not blocked!"
+    )
+    assert "if (isAppRunning() || rapidRepeat || repeatedButton)" in code, (
         "Navigation buttons are not blocked while a Streamlit action is running!"
     )
-    assert "new pWin.MutationObserver" in code, "Pending action lock is not cleared after the rerun!"
+    assert "pWin.__isNavGuardClickHandler" in code, "The click guard cannot be refreshed after reruns!"
     assert "addEventListener('submit'" in code, "Duplicate form-submission guard missing!"
     assert "stop|cancel|abort|end|pause" in code, "Interrupt actions are not exempt from the guard!"
 
